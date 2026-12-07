@@ -1,0 +1,108 @@
+// ==UserScript==
+// @name         Old Man Fishing — Fast Boat x10 (TEST)
+// @namespace    yovmiar19-omf-fastboat
+// @version      1.2
+// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server. Di dalam Telegram (iframe) script TIDAK memindah halaman — dia cuma nambah tombol untuk buka versi cepat di tab baru.
+// @author       Alya (untuk Yovmi)
+// @match        https://loankoko9988-pixel.github.io/ong-lao-cau-ca/*
+// @run-at       document-start
+// @grant        none
+// ==/UserScript==
+
+(function () {
+  'use strict';
+
+  // Sudah di dokumen hasil patch (blob) — jangan patch dua kali.
+  if (location.protocol === 'blob:') return;
+  // Jangan jalan di halaman admin.
+  if (location.pathname.indexOf('admin') !== -1) return;
+  // Kalau percobaan sebelumnya gagal, jangan coba lagi di tab ini (biar game asli tetap ke-load).
+  try { if (sessionStorage.getItem('omf_fastboat_nopatch')) return; } catch (e) {}
+
+  var embedded = false;
+  try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+
+  var REPS = [
+    ['const flySpeed = () => 70 * spdMul(S.lv.speed)',
+     'const flySpeed = () => 700 * spdMul(S.lv.speed)'],
+    ['const beamPower = () => 48 * beamMul(S.lv.beam)',
+     'const beamPower = () => 480 * beamMul(S.lv.beam)'],
+    ['turbo = 3;',
+     'turbo = 30;'],
+    ['const want = 6;',
+     'const want = 12;'],
+    ['spawnT = rnd(0.6, 1.6);',
+     'spawnT = rnd(0.2, 0.6);'],
+    ['<body>\n<div id="app">',
+     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
+  ];
+
+  function countOccurrences(hay, needle) {
+    return hay.split(needle).length - 1;
+  }
+
+  function patch(html) {
+    for (var i = 0; i < REPS.length; i++) {
+      var oldStr = REPS[i][0];
+      if (countOccurrences(html, oldStr) !== 1) return null;
+      html = html.split(oldStr).join(REPS[i][1]);
+    }
+    return html;
+  }
+
+  function giveUp() {
+    try { sessionStorage.setItem('omf_fastboat_nopatch', '1'); } catch (e) {}
+    location.reload();
+  }
+
+  // ---- Mode 1: di dalam Telegram (iframe) ----
+  // Pindah halaman di dalam iframe bikin game tidak bisa dibuka (blob tidak
+  // jalan di sana). Jadi script cuma nempel satu tombol melayang: tap tombol
+  // itu untuk buka game di tab baru — di tab baru script jalan normal
+  // (mode 2) dan versi cepatnya aktif. Game di iframe tetap jalan normal.
+  function injectButton() {
+    if (document.getElementById('omf-fastboat-btn')) return;
+    if (!document.body) return;
+    var btn = document.createElement('button');
+    btn.id = 'omf-fastboat-btn';
+    btn.textContent = '⚡ Fast Boat x10 — buka di tab baru';
+    btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;background:#0a0;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:bold 14px sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+    btn.addEventListener('click', function () {
+      var w = window.open(location.href, '_blank');
+      if (!w) {
+        var t = document.createElement('div');
+        t.textContent = 'Popup diblokir — izinkan popup untuk situs ini, lalu tap lagi.';
+        t.style.cssText = 'position:fixed;left:10px;right:10px;bottom:64px;z-index:99999;background:#d00;color:#fff;border-radius:10px;padding:10px 14px;font:bold 13px sans-serif;text-align:center';
+        document.body.appendChild(t);
+        setTimeout(function () { t.remove(); }, 5000);
+      }
+    });
+    document.body.appendChild(btn);
+  }
+
+  if (embedded) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', injectButton);
+    } else {
+      injectButton();
+    }
+    return;
+  }
+
+  // ---- Mode 2: tab biasa (top-level) ----
+  // Ambil HTML game, patch angka kecepatan, buka hasilnya sebagai blob.
+  // Blob mewarisi origin halaman asli (github.io) — jadi save, login
+  // Telegram, dan koneksi server tetap sama. Hash (#tgWebAppData) ikut
+  // dibawa supaya initData Telegram tidak hilang.
+  try { window.stop(); } catch (e) {}
+
+  fetch(location.href, { credentials: 'same-origin' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (html) {
+      var patched = patch(html);
+      if (patched === null) { giveUp(); return; }
+      var url = URL.createObjectURL(new Blob([patched], { type: 'text/html' }));
+      location.replace(url + location.hash);
+    })
+    .catch(function () { giveUp(); });
+})();
