@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Old Man Fishing — Fast Boat x10 (TEST)
 // @namespace    yovmiar19-omf-fastboat
-// @version      1.2
-// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server. Di dalam Telegram (iframe) script TIDAK memindah halaman — dia cuma nambah tombol untuk buka versi cepat di tab baru.
+// @version      1.3
+// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x + upgrade tanpa iklan — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server. Upgrade cuma lokal (level/koin tidak disinkron server) dan total gem yang bisa dipanen tetap dibatasi kuota — patch ini cuma bikin tombol upgrade naik level tanpa harus nonton iklan (tap 3x per level).
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ong-lao-cau-ca/*
 // @run-at       document-start
@@ -33,8 +33,14 @@
      'const want = 12;'],
     ['spawnT = rnd(0.6, 1.6);',
      'spawnT = rnd(0.2, 0.6);'],
+    // Upgrade tanpa iklan: baris ini cuma ada di buy() (1x di file) — tombol
+    // upgrade lain (kuota +4.76, X2, super, tas coin) tetap pakai iklan asli.
+    // Dengan ini, tap tombol upgrade 3x (progress lokal 1/3, 2/3, 3/3) = naik
+    // 1 level, tanpa iklan diputar. Level cuma lokal; gem tetap dibatasi kuota.
+    ['if (!await showAd()) return;',
+     'if (false) return;'],
     ['<body>\n<div id="app">',
-     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
+     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 + UPGRADE TANPA IKLAN aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
   ];
 
   function countOccurrences(hay, needle) {
