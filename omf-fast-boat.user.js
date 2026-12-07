@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Old Man Fishing — Fast Boat x10 (TEST)
 // @namespace    yovmiar19-omf-fastboat
-// @version      1.4
-// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x + upgrade tanpa iklan + unlock semua map + level 100 — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server (kuota cuma nambah dari iklan asli yang ditonton). Level/map/koin itu lokal; map menaikkan pengali panen sampai 1,15x per kuota — tapi kuotanya sendiri tetap harus dari iklan asli.
+// @version      1.5
+// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x + semua upgrade Lv999 + semua map sampai Legendary Ocean (m11) + biaya/harga 0 — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server (kuota cuma nambah dari iklan asli yang ditonton). Map terbaik menaikkan pengali panen sampai 1,5x per kuota — tapi kuotanya sendiri tetap harus dari iklan asli.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ong-lao-cau-ca/*
 // @run-at       document-start
@@ -46,16 +46,25 @@
     ['price: 5e3', 'price: 0'],
     ['price: 25e3', 'price: 0'],
     ['price: 1e5', 'price: 0'],
-    // Unlock: level min 100 + semua map + pindah ke map terbaik (m4).
+    ['price: 4e5', 'price: 0'],
+    ['price: 15e5', 'price: 0'],
+    ['price: 5e6', 'price: 0'],
+    ['price: 16e6', 'price: 0'],
+    ['price: 5e7', 'price: 0'],
+    ['price: 12e7', 'price: 0'],
+    ['price: 3e8', 'price: 0'],
+    // Unlock: level 999 (game tidak punya level cap — 999 = max efektif,
+    // pengali speed/beam sudah mentok jauh sebelum itu) + semua 11 map +
+    // pindah ke Legendary Ocean (m11, mult 7x, pengali panen max 1,5x).
     // Disuntik di 2 tempat karena save dimuat async: (1) sesudah fresh()
     // (kalau belum ada save), (2) sesudah S = s di callback load()
-    // (kalau ada save). Math.max = progress di atas 100 tidak dihapus.
+    // (kalau ada save). Math.max = progress di atas 999 tidak dihapus.
     ['let S = fresh();',
-     'let S = fresh();\n  S.lv = {speed: Math.max(S.lv.speed, 100), beam: Math.max(S.lv.beam, 100), cargo: Math.max(S.lv.cargo, 100), value: Math.max(S.lv.value, 100)};\n  S.maps = [...new Set([...(S.maps || []), "m1", "m2", "m3", "m4"])];\n  S.map = "m4";'],
+     'let S = fresh();\n  S.lv = {speed: Math.max(S.lv.speed, 999), beam: Math.max(S.lv.beam, 999), cargo: Math.max(S.lv.cargo, 999), value: Math.max(S.lv.value, 999)};\n  S.maps = [...new Set([...(S.maps || []), "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11"])];\n  S.map = "m11";'],
     ['S = s;',
-     'S = s;\n      S.lv = {speed: Math.max(S.lv.speed, 100), beam: Math.max(S.lv.beam, 100), cargo: Math.max(S.lv.cargo, 100), value: Math.max(S.lv.value, 100)};\n      S.maps = [...new Set([...(S.maps || []), "m1", "m2", "m3", "m4"])];\n      S.map = "m4";'],
+     'S = s;\n      S.lv = {speed: Math.max(S.lv.speed, 999), beam: Math.max(S.lv.beam, 999), cargo: Math.max(S.lv.cargo, 999), value: Math.max(S.lv.value, 999)};\n      S.maps = [...new Set([...(S.maps || []), "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11"])];\n      S.map = "m11";'],
     ['<body>\n<div id="app">',
-     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 + UPGRADE GRATIS + ALL MAP UNLOCKED aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
+     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 + MAX LV999 + LEGENDARY OCEAN aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
   ];
 
   function countOccurrences(hay, needle) {
