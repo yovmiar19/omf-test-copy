@@ -1,0 +1,2704 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#082539">
+<title>Ông Lão Câu Cá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&display=swap" rel="stylesheet">
+<!-- Telegram Mini App SDK + AdsGram SDK. Both are optional: the game runs without them. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
+<style>
+/*
+VOICE  : cozy night fishing, Vietnamese river & sea.
+IDEA   : an idle arcade cabinet — the old fisherman works by himself, you upgrade it.
+PICTURE: the pixel farm scene fills the top; boat, line and fish are the show.
+COLOUR : night teal-navy, lime beam #5fd3d0, gold coins #ffc857.
+LAYOUT : HUD strip / live scene / thumb panel with ads + 4 upgrades.
+*/
+:root{--bg:#0a3046;--panel:#3a2317;--card:#4d2f20;--line:#f3c98b30;--lime:#5fd3d0;--gold:#ffc857;--ink:#fff3dc;--mute:#d7b78f;
+ --safe-top:max(env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px));--safe-bot:max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;font:15px/1.4 "Be Vietnam Pro",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--bg)}
+.hud{display:flex;align-items:center;gap:8px;padding:calc(var(--safe-top) + 10px) 12px 10px;background:linear-gradient(#082539,#0a3046);z-index:3}
+.coins{display:flex;align-items:center;gap:7px;background:#0f3a52;border:1px solid #ffc85755;border-radius:12px;padding:6px 12px 6px 8px;flex:1}
+.coin{width:24px;height:24px;flex:none}
+.coins b{font-size:22px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1}
+.coins small{display:block;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.stat{background:#0f3a52;border:1px solid var(--line);border-radius:12px;padding:6px 10px;text-align:center}
+.stat small{display:block;font-size:10px;color:var(--mute);letter-spacing:.3px}
+.stat b{font-size:16px;font-variant-numeric:tabular-nums}
+.gembtn{display:flex;align-items:center;gap:6px;background:#0f3a52;border:1px solid #7fd6f066;border-radius:12px;padding:6px 10px;text-align:left;box-shadow:inset 0 -3px #24150d}
+.gembtn .gem,.gem{width:22px;height:22px;flex:none}
+.gembtn small{display:block;font-size:10px;color:#9fe3f5}.gembtn b{display:block;font-size:15px;font-variant-numeric:tabular-nums;color:#dff7ff}
+.ads{grid-template-columns:1fr 1fr 1fr!important}
+.ad-btn{flex-direction:column;justify-content:center;text-align:center;gap:3px!important;padding:7px 5px!important;font-size:13px!important}
+.ad-btn svg{width:24px!important;height:24px!important}
+.ad-super{background:#ff8b5e;color:#3a1408;box-shadow:inset 0 -4px #c45a32}
+.gemtag{display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:800;color:#0f4a63;background:#dff7ff;border-radius:6px;padding:0 4px;margin-left:2px}
+.up .qc{position:absolute;top:-8px;right:8px;box-shadow:0 2px #c45a32;font-size:10px;font-weight:800;background:#ff8b5e;color:#3a1408;border-radius:6px;padding:1px 5px}
+.up{position:relative}
+.crate{position:absolute;right:10px;bottom:34px;display:flex;align-items:center;gap:6px;background:#ffc857;color:#3a2108;border:0;border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;box-shadow:0 4px #c08a2e;animation:bob 1s ease-in-out infinite alternate}
+.crate svg{width:22px;height:22px}
+.rent-tag{position:absolute;top:40px;left:10px;background:#ff8b5e;color:#3a1408;font-weight:800;font-size:11px;border-radius:8px;padding:3px 8px}
+@keyframes bob{to{transform:translateY(-4px)}}
+.wal .bal{display:flex;align-items:center;justify-content:center;gap:8px;font-size:34px;font-weight:800;color:#dff7ff;font-variant-numeric:tabular-nums;margin:4px 0 0}
+.wal .bal .gem{width:32px;height:32px}
+.wal .usd{color:var(--mute);font-size:13px;margin-bottom:12px}
+.bar{height:10px;background:#24150d;border-radius:6px;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4fb3d6,#9fe3f5)}
+.wal ul{text-align:left;font-size:12.5px;color:#ecd3ad;padding-left:18px;margin:10px 0 14px;line-height:1.6}
+.wal .kv{display:flex;justify-content:space-between;font-size:13px;color:#f0dcc0;margin:3px 0}
+.mcard .acts{display:flex;gap:6px}.mcard .acts button{white-space:nowrap}.mcard .rent{background:#ff8b5e;color:#3a1408;box-shadow:inset 0 -3px #c45a32;min-width:0!important;font-size:12px!important;padding:6px 8px!important}.mcard .main{min-width:78px!important}
+@media(prefers-reduced-motion:reduce){.crate{animation:none}}
+.swap{background:#24150d;border-radius:12px;padding:10px;margin:10px 0}.swap .kv b{color:var(--gold)}
+.swap .sw{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.swap .sw button{min-height:40px;border-radius:10px;border:0;background:var(--gold);color:#3a2108;font-weight:800;box-shadow:inset 0 -3px #c08a2e}
+.swap .sw button:disabled{filter:grayscale(.8) brightness(.7)}
+.mapbtn{background:#6a321e;border:1px solid #5fd3d066;border-radius:12px;padding:6px 10px;text-align:left;box-shadow:inset 0 -3px #3a1a0e;max-width:132px}
+.mapbtn small{display:block;font-size:10px;color:var(--lime);letter-spacing:.3px}
+.mapbtn b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapbtn:active{transform:translateY(2px)}
+.taskbtn{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:6px;background:#ffc857;color:#3a2108;border:0;border-radius:12px;padding:7px 11px;font-weight:800;font-size:12px;box-shadow:0 3px #c08a2e}
+.taskbtn svg{width:18px;height:18px}.taskbtn .badge{background:#e8574f;color:#fff;border-radius:999px;min-width:18px;height:18px;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.tabs button{min-height:38px;border-radius:10px;border:1px solid var(--line);background:#3a2317;font-weight:700;font-size:13px}.tabs button.on{background:var(--lime);color:#06343a;border-color:transparent}
+.task{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.task h4{margin:0;font-size:13.5px;line-height:1.3}.task .rw{font-size:12px;color:var(--gold);font-weight:800}.task .pg{grid-column:1/2;height:6px;background:#24150d;border-radius:4px;overflow:hidden}.task .pg i{display:block;height:100%;background:var(--lime)}
+.task small{font-size:11px;color:var(--mute)}.task button{grid-row:1/4;grid-column:2;min-width:74px;min-height:40px;border-radius:10px;border:0;font-weight:800;font-size:12.5px}
+.task .claim{background:var(--gold);color:#3a2108;box-shadow:inset 0 -3px #c08a2e}.task .go{background:#ff8b5e;color:#3a1408;box-shadow:inset 0 -3px #c45a32}.task .done{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.tasklist{overflow:auto;display:grid;gap:8px;overscroll-behavior:contain}
+.invite{background:#24150d;border-radius:12px;padding:12px;margin-bottom:8px;font-size:13px;color:#f0dcc0}.invite b{color:var(--gold)}
+.maplabel{position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;color:#fff3dc;background:#24150db0;border-radius:8px;padding:4px 8px;pointer-events:none}
+.maplabel em{font-style:normal;color:var(--gold);margin-left:4px}
+#shop .box{width:min(440px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;padding:16px;text-align:left}
+.shop-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.shop-head h2{font-size:21px;margin:0;flex:1}
+.shop-head .wallet{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+.shop-head button{width:44px;height:44px;border-radius:12px;border:1px solid #e0a96d80;background:#5a3622;font-size:24px;line-height:1}
+.maplist{overflow:auto;display:grid;gap:8px;padding-right:2px;overscroll-behavior:contain}
+.mcard{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.mcard.here{border-color:#5fd3d0;box-shadow:inset 0 0 0 1px #5fd3d055}
+.mcard canvas{grid-row:1/4;width:92px;height:62px;border-radius:9px;image-rendering:pixelated;background:#0f3a52}
+.mcard h3{margin:0;font-size:14px;line-height:1.2}
+.mcard .sp{font-size:12px;color:#ecd3ad}
+.mcard .meta{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.mcard .mult{white-space:pre-line;line-height:1.35;font-size:11px;font-weight:800;color:var(--lime)}
+.mcard button{min-height:38px;min-width:96px;border-radius:10px;border:0;font-weight:800;font-size:13px;padding:6px 10px}
+.mcard .buy{background:var(--gold);color:#3a2108;box-shadow:inset 0 -3px #c08a2e}
+.mcard .go{background:var(--lime);color:#06343a;box-shadow:inset 0 -3px #2f9a96}
+.mcard .cur{background:transparent;border:1px solid #5fd3d080;color:var(--lime)}
+.mcard button:disabled{filter:grayscale(.8) brightness(.7);cursor:default}
+.quota{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:1px solid #7fd6f033;background:#24150d;color:#dff7ff;padding:6px 12px;font:inherit;text-align:left;cursor:pointer}
+.quota .ql{font-size:11px;font-weight:800;color:#9fe3f5;white-space:nowrap}.quota .qb{flex:1;height:8px;border-radius:99px;background:#1a0e08;overflow:hidden;box-shadow:inset 0 0 0 1px #7fd6f044}
+.quota .qb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fb3d6,#9fe3f5);transition:width .4s}.quota b{font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.quota .qad{flex:none;background:#ffc857;color:#3a2108;font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;box-shadow:0 2px #c08a2e;animation:qwig 2.4s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes qwig{0%,62%,100%{transform:rotate(0) scale(1)}66%{transform:rotate(-7deg) scale(1.06)}72%{transform:rotate(6deg) scale(1.06)}78%{transform:rotate(-4deg)}84%{transform:rotate(3deg)}90%{transform:rotate(0)}}
+.quota.empty .qad{animation-duration:1.2s}@media (prefers-reduced-motion:reduce){.quota .qad{animation:none}}
+.quota.empty{background:#3a1f1a;animation:qpulse 1.6s ease-in-out infinite}.quota.empty .ql,.quota.empty b{color:#ffb18a}@keyframes qpulse{50%{background:#55291f}}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0f3a52}
+#scene{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;image-rendering:auto}
+.boost-tag{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:#ffc857;color:#3a2108;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;box-shadow:0 3px #c08a2e;white-space:nowrap}
+.tap-hint{position:absolute;bottom:6px;font-size:11.5px;left:0;right:0;text-align:center;font-size:12px;color:#fff3dc;opacity:.75;pointer-events:none;text-shadow:0 1px 2px #0008}
+.toast{position:absolute;top:44px;left:50%;transform:translate(-50%,-6px);max-width:90%;background:#2f1d14ee;border:1px solid #5fd3d068;color:var(--lime);font-size:13px;padding:8px 14px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.panel{background:var(--panel);border-top:2px solid #6b4329;padding:12px 12px calc(var(--safe-bot) + 12px);display:grid;gap:10px;z-index:3}
+.ads{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ad-btn{display:flex;align-items:center;gap:9px;min-height:58px;padding:8px 10px;border-radius:14px;border:0;text-align:left;font-weight:800;font-size:14px;line-height:1.2}
+.ad-btn small{display:block;font-weight:500;font-size:11px;opacity:.85;margin-top:2px;font-variant-numeric:tabular-nums}
+.ad-btn svg{width:30px;height:30px;flex:none}
+.ad-boost{background:var(--lime);color:#06343a;box-shadow:inset 0 -4px #2f9a96}
+.ad-bag{background:var(--gold);color:#3a2108;box-shadow:inset 0 -4px #c08a2e}
+.ad-btn:active{transform:translateY(2px)}
+.ad-btn:disabled{filter:grayscale(.7) brightness(.75);cursor:default;transform:none}
+.ups{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;padding-top:4px}
+.up{display:grid;grid-template-columns:36px 1fr;gap:2px 9px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px;text-align:left;min-height:66px}
+.up svg{width:36px;height:36px;grid-row:1/3;shape-rendering:crispEdges}
+.up b{font-size:13px;line-height:1.2}
+.up b i{font-style:normal;color:var(--mute);font-weight:500;font-size:11px;margin-left:3px}
+.up span{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.up span em{font-style:normal;color:var(--mute);font-weight:500;font-size:10.5px;margin-left:auto;white-space:nowrap}
+.up.ok{border-color:#5fd3d099;box-shadow:inset 0 -3px #2f9a96}
+.up:disabled{opacity:.55;cursor:default}
+.up:not(:disabled):active{transform:translateY(2px)}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;padding:24px;background:#05141fcc;z-index:20}
+.modal.open{display:flex}
+.box{width:min(360px,100%);background:#2f1d14;border:2px solid #e0a96d70;border-radius:20px;padding:22px;text-align:center}
+.box h2{margin:0 0 6px;font-size:24px;line-height:1.15}
+.box p{margin:0 0 16px;color:#ecd3ad;font-size:14px}
+.box .big{font-size:34px;font-weight:800;color:var(--gold);margin:6px 0 16px;font-variant-numeric:tabular-nums}
+.row{display:grid;gap:8px}
+.btn{min-height:48px;border-radius:12px;border:0;font-weight:800;font-size:15px;padding:10px}
+.btn.pri{background:var(--lime);color:#06343a;box-shadow:inset 0 -4px #2f9a96}
+.btn.sec{background:transparent;border:1px solid #e0a96d60;color:#f3e3c8}
+.adscreen{position:fixed;top:0;right:0;bottom:0;left:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a0f1e;z-index:30;padding:30px;text-align:center}
+.adscreen.open{display:flex}
+.adscreen .lbl{font-size:12px;letter-spacing:1px;color:#ffc857;border:1px solid #ffc85766;border-radius:999px;padding:4px 10px}
+.adscreen h3{margin:0;font-size:22px}
+.adscreen p{margin:0;color:var(--mute);font-size:13px;max-width:280px}
+.adscreen .count{font-size:56px;font-weight:800;color:var(--lime);font-variant-numeric:tabular-nums}
+@media(max-height:640px){.ad-btn{min-height:50px;font-size:13px}.up{min-height:56px;padding:7px}.up svg{width:30px;height:30px}.panel{gap:8px;padding-top:9px}.coins b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* BỐ CỤC MỚI: cảnh → thanh hạn mức → nâng cấp 4 cột → quảng cáo */
+.hud{background:linear-gradient(#082539,#0a3046);border-bottom:2px solid #ffc85733}
+.coins{border-radius:999px;background:#0f3a52;border-color:#ffc85788}
+.gembtn{order:3;border-radius:999px}.mapbtn{order:2;border-radius:999px;border-color:#ff8b5e88}
+.mapbtn small{color:#ff8b5e}
+.stage{order:1;border-bottom:3px solid #6b4329}
+.quota{order:2;border-top:0;border-bottom:1px solid #f3c98b33;background:#24150d}
+.panel{order:3;border-top:0;background:linear-gradient(#3a2317,#2e1b11);gap:8px}
+.ads{order:2}.ups{order:1}
+.ups{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:2px}
+.up{grid-template-columns:1fr;justify-items:center;text-align:center;gap:2px;padding:8px 4px 7px;border-radius:12px;min-height:0;background:linear-gradient(#5a3826,#4d2f20)}
+.up svg{grid-row:auto;width:30px;height:30px}
+.up b{font-size:12px;line-height:1.15}.up b i{display:block;margin:0}
+.up span{flex-wrap:wrap;justify-content:center;font-size:12.5px;gap:3px}
+.up span em{flex-basis:100%;margin:0;text-align:center;font-size:10px}
+.up .qc{right:50%;transform:translateX(50%);top:-9px;white-space:nowrap;font-size:9px}
+.ad-btn{border-radius:999px!important;min-height:46px!important;flex-direction:row!important;gap:6px!important}
+.ad-btn small{margin-top:0}
+.taskbtn{background:#ff8b5e;color:#3a1408;box-shadow:0 3px #c45a32}
+.maplabel{top:auto;bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#24150dc0}
+.crate{left:10px;right:auto}
+.tap-hint{bottom:4px;font-size:11px}
+@media(max-height:640px){.up{padding:5px 3px}.up svg{width:24px;height:24px}}
+.langbtn{position:absolute;top:8px;left:8px;z-index:2;display:flex;padding:3px;gap:2px;border:1px solid #f3c98b55;border-radius:999px;background:#24150dcc}
+.langbtn span{min-width:30px;padding:4px 6px;border-radius:999px;font-size:11px;font-weight:800;color:#d7b78f;text-align:center}
+html[lang=en] .langbtn [data-l=en],html[lang=vi] .langbtn [data-l=vi]{background:#5fd3d0;color:#06343a}
+</style>
+<script>
+var LANG = (function () { try { return localStorage.getItem("olcc-lang") || "en"; } catch (e) { return "en"; } })();
+var LOC = LANG === "vi" ? "vi-VN" : "en-US";
+var I18N = {"Quảng cáo chưa sẵn sàng, thử lại sau.": "Ad not ready yet, try again later.", " Ngọc hạn mức đào": " Gem quota", "Quảng cáo không phản hồi, thử lại sau.": "The ad did not respond, try again later.", "Chưa xem hết quảng cáo, chưa nhận thưởng.": "Ad not finished, no reward this time.", "Cá rô": "Perch", "Tôm càng": "Prawn", "Cá chép": "Carp", "Cá lóc": "Snakehead", "Cua": "Crab", "Mực": "Squid", "Cá thu": "Mackerel", "Cá ngừ": "Tuna", "Cá hồng": "Red Snapper", "Cá mú": "Grouper", "Cá hồi": "Salmon", "Ao làng đầu xóm": "Village Pond", "Sông quê lục bình": "Hyacinth River", "Đầm sen Ngọc Lam": "Jade Lotus Marsh", "Hồ núi Sương Mù": "Misty Mountain Lake", "Vịnh đá Hoàng Hôn": "Sunset Rock Bay", "Đảo Trăng Non": "New Moon Isle", "Rạn san hô Biếc": "Azure Coral Reef", "Bãi đá Lá Đỏ": "Red Leaf Rocks", "Biển băng Tuyết Trắng": "White Snow Ice Sea", "Vực băng Xanh Thẳm": "Deep Blue Ice Trench", "Đại dương Huyền Thoại": "Legendary Ocean", "Mái chèo": "Oars", "Cần câu": "Rod", "Kho nhà bè": "Raft Storage", "Chợ cá": "Fish Market", "chứa ": "holds ", "Phiên hết hạn, hãy mở lại game.": "Session expired, please reopen the game.", "🎁 Quà chào mừng từ bạn bè: +": "🎁 Welcome gift from your friend: +", " Ngọc vào ví!": " Gems to your wallet!", "Đã bật nhắc nhở hằng ngày từ bot 🔔": "Daily reminders from the bot are on 🔔", "Ông lão câu thêm được ": "The old man caught an extra ", " Ngọc": " Gems", "Nhà bè đã đầy Ngọc! Ông lão đang nghỉ. Chạm vào nhà bè để thu hoạch.": "The raft house is full of Gems! The old man is resting. Tap the raft house to harvest.", "Hết hạn mức Ngọc! Chạm thanh hạn mức để xem QC mở thêm.": "Gem quota used up! Tap the quota bar and watch an ad for more.", " coin vào nhà bè": " coins to the raft house", "Câu trúng rương báu! Bấm để mở.": "Hooked a treasure chest! Tap to open.", "NHÀ BÈ": "RAFT HOUSE", "HẾT HẠN MỨC · XEM QC": "NO QUOTA · WATCH AD", "ĐẦY · CHẠM ĐỂ THU": "FULL · TAP TO HARVEST", "Đã xem ": "Watched ", " quảng cáo. Xem thêm ": " ads. Watch ", " để lên ": " more to reach ", "Hết hạn mức": "Quota used up", " còn đào": " left to mine", " / giây": " / sec", "Miễn phí": "Free", "Còn ": "Left ", "QC · +3 phút": "AD · +3 min", "Chờ ": "Wait ", "QC · 3 phút": "AD · 3 min", "X2 coin đã bật!": "X2 coins activated!", "Siêu tốc! Chèo và kéo cần nhanh gấp đôi trong 3 phút.": "Turbo! Rowing and reeling twice as fast for 3 minutes.", "XEM QC · NHẬN ": "WATCH AD · GET ", "Lịch sử rút": "Withdrawal history", "✅ Đã trả": "✅ Paid", "↩️ Đã hoàn Ngọc": "↩️ Gems refunded", "⏳ Chờ duyệt": "⏳ Pending", "1 Ngọc = ": "1 Gem = ", "Tối thiểu ": "Minimum ", "CẦN ": "NEED ", " NGỌC ĐỂ RÚT": " GEMS TO WITHDRAW", "NHẬP TỐI THIỂU ": "ENTER AT LEAST ", " NGỌC": " GEMS", "VƯỢT SỐ DƯ": "EXCEEDS BALANCE", "RÚT ": "WITHDRAW ", " NGỌC → ": " GEMS → ", "Không đổi được.": "Could not swap.", "Không kết nối được máy chủ.": "Could not reach the server.", "Đã đổi ": "Swapped ", " Ngọc → ": " Gems → ", "Rút tối thiểu ": "Minimum withdrawal ", " Ngọc.": " Gems.", "Số Ngọc vượt quá số dư.": "Amount exceeds your Gem balance.", "Địa chỉ ví TON không hợp lệ.": "Invalid TON wallet address.", "Chưa kết nối máy chủ rút thưởng. Ngọc của bạn vẫn giữ nguyên.": "Withdrawal server not connected yet. Your Gems are safe.", "Hãy mở game trong Telegram để rút.": "Open the game in Telegram to withdraw.", "Đã gửi yêu cầu rút ": "Withdrawal requested: ", " Gram (phí ": " Gram (fee ", " Ngọc).": " Gems).", "Máy chủ từ chối yêu cầu rút.": "The server rejected the withdrawal.", "Không kết nối được máy chủ rút thưởng.": "Could not reach the withdrawal server.", " giờ": " h", " phút": " min", "Bạn vắng mặt ": "You were away ", "Trong lúc bạn offline, ông lão vẫn tự câu cá": "While you were offline, the old man kept fishing", " (coin tối đa ": " (coins capped at ", ". Ngọc được đào liên tục tới khi hết hạn mức.": ". Gems are mined until your quota runs out.", " Ngọc vào nhà bè": " Gems to the raft house", "Đã đào hết hạn mức Ngọc. Xem quảng cáo để mở thêm.": "Gem quota used up. Watch an ad to unlock more.", "Nhà bè đầy giữa chừng nên ông lão đã nghỉ. Nhớ thu hoạch thường xuyên!": "The raft house filled up, so the old man took a break. Harvest often!", "Chạm vào nhà bè để thu hoạch Ngọc về ví.": "Tap the raft house to move Gems to your wallet.", "XEM QC · NHẬN X3 COIN": "WATCH AD · GET X3 COINS", " · Ngọc x": " · Gems x", "\n◆ Ngọc x": "\n◆ Gems x", "ĐANG Ở": "HERE", "ĐẾN MAP": "GO", "Đã mua ": "Owned ", "Trạng thái": "Status", "Đầy sau": "Full in", "ĐẦY · ông lão đang nghỉ": "FULL · the old man is resting", "Không thu hoạch được, thử lại sau.": "Could not harvest, try again later.", "Không kết nối được máy chủ, thử lại sau.": "Could not reach the server, try again later.", " coin vào ví": " coins to wallet", " Ngọc vào ví": " Gems to wallet", "Đã thu hoạch ": "Harvested ", " vào ví!": " to your wallet!", "Đã dọn kho. Ông lão tiếp tục câu.": "Storage cleared. The old man is fishing again.", "Xem 3 quảng cáo": "Watch 3 ads", "Xem 10 quảng cáo": "Watch 10 ads", "Xem 25 quảng cáo": "Watch 25 ads", "Câu 50 con cá": "Catch 50 fish", "Câu 300 con cá": "Catch 300 fish", "Nâng cấp 5 lần": "Upgrade 5 times", "Chia sẻ game cho bạn bè": "Share the game with friends", " đạt cấp ": " reaches level ", "Sở hữu ": "Own ", " bản đồ": " maps", "Tổng câu ": "Catch a total of ", "Mời ": "Invite ", " bạn vào chơi": " friends to play", "Chưa cấu hình BOT_USERNAME để tạo link mời.": "BOT_USERNAME is not set, so no invite link yet.", "Cùng ông lão câu cá, kéo cá nhận Ngọc đổi ra Gram (TON)! Vào chơi cùng mình:": "Go fishing with the old man, reel in fish and earn Gems you can swap for Gram (TON)! Play with me:", "Đã sao chép link mời.": "Invite link copied.", "Không mở được Telegram.": "Could not open Telegram.", "ĐÃ NHẬN": "CLAIMED", "NHẬN": "CLAIM", "CHIA SẺ": "SHARE", "CHƯA ĐỦ": "NOT YET", "Chưa đủ điều kiện.": "Requirements not met yet.", "Hoàn thành: ": "Completed: ", "Bạn đã hoàn thành tất cả thành tựu!": "You completed every achievement!", " (đã nhận ": " (earned ", " Ngọc)": " Gems)", ". Mỗi bạn được tính khi đã chơi và xem đủ ": ". A friend counts once they have played and watched ", " quảng cáo. Bạn của bạn nhận ngay <b>+": " ads. Your friend gets <b>+", " Ngọc</b> sau khi xem đủ ": " Gems</b> after watching ", " quảng cáo.": " ads.", "MỜI BẠN BÈ": "INVITE FRIENDS", "CHƯA CẤU HÌNH BOT": "BOT NOT SET UP", "Quà từ bạn bè: +": "Gift from a friend: +", " coin! Xem đủ ": " coins! Watch ", " quảng cáo để nhận thêm +": " ads to get another +", "Lỗi: ": "Error: ", "Chào ": "Hi ", "! Ông lão đã thả câu.": "! The old man has cast his line.", "Ông lão đã thả câu. Nâng cấp để câu nhanh hơn!": "The old man has cast his line. Upgrade to fish faster!", "Mời bạn bè qua Telegram để nhận <b style=\"color:#9fe3f5\">Ngọc</b> (rút ra Gram (TON) được)! Bạn nhận thêm <b style=\"color:#9fe3f5\">5% số Ngọc</b> mỗi người bạn thu hoạch, mãi mãi": "Invite friends on Telegram to earn <b style=\"color:#9fe3f5\">Gems</b> (withdrawable as Gram (TON))! You get <b style=\"color:#9fe3f5\">5% of the Gems</b> every friend harvests, forever", " coin</b>, và <b style=\"color:#9fe3f5\">+": " coins</b>, and <b style=\"color:#9fe3f5\">+", "XEM QC": "WATCH AD", "QC ": "AD ", "QC · +": "AD · +", " con": " fish", "g": "h", "p": "m", "coin x": "coins x", "% coin": "% coins", "+0 / giây": "+0 / sec", "Ví Ngọc và rút thưởng": "Gem wallet and withdrawals", "NGỌC · VÍ": "GEMS · WALLET", "Mở shop bản đồ": "Open map shop", "BẢN ĐỒ · SHOP": "MAPS · SHOP", "Ao làng": "Village Pond", "Hạn mức đào Ngọc. Xem quảng cáo để tăng": "Gem mining quota. Watch ads to raise it", "⛏ HẠN MỨC NGỌC": "⛏ GEM QUOTA", "Xem quảng cáo để tăng hạn mức Ngọc": "Watch an ad to raise your Gem quota", "Ông lão tự động câu cá trên thuyền": "An old man fishing from his boat", "Nhiệm vụ": "Tasks", "NHIỆM VỤ": "TASKS", "RƯƠNG BÁU": "TREASURE", "Mở nhà bè để thu hoạch Ngọc": "Open the raft house to harvest Gems", "Nhà bè": "Raft house", "Chạm nhà bè để thu hoạch coin + Ngọc · chạm chỗ khác để chèo nhanh": "Tap the raft house to harvest coins + Gems · tap elsewhere to row faster", "+3 phút": "+3 min", "SIÊU TỐC": "TURBO", "x2 chèo+kéo": "x2 row+reel", "TÚI COIN": "COIN BAG", "+0 coin": "+0 coins", "Ông lão câu cá chăm chỉ!": "The old man kept fishing!", "Trong lúc bạn vắng mặt, ông lão vẫn ngồi câu.": "While you were away, the old man kept fishing.", "XEM QUẢNG CÁO · NHẬN X3": "WATCH AD · GET X3", "Nhận": "Claim", "Shop bản đồ": "Map shop", "0 coin": "0 coins", "Đóng shop": "Close shop", "Map đắt hơn cho nhiều coin hơn và": "Pricier maps give more coins and", "thêm 5% Ngọc mỗi quảng cáo": "+5% Gems per ad", "(map cuối Ngọc x1,5). Mở map bằng coin, Ngọc x tính theo map đang chơi. Map đã mua có thể quay lại bất cứ lúc nào.": "(last map: Gems x1.5). Unlock maps with coins; the Gem bonus uses the map you are on. You can return to any owned map at any time.", "Ví Ngọc": "Gem wallet", "Đóng ví": "Close wallet", "Tiến độ rút tối thiểu": "Progress to minimum withdrawal", "Đã câu": "Fish caught", "Đổi Ngọc sang Coin": "Swap Gems for coins", "1 Ngọc = 10 coin": "1 Gem = 10 coins", "TẤT CẢ": "ALL", "Rút về Gram (TON)": "Withdraw to Gram (TON)", "Tối thiểu 1.000": "Minimum 1,000", "Số Ngọc cần rút": "Gems to withdraw", "TỐI ĐA": "MAX", "Phí rút (": "Fee (", "0 Ngọc": "0 Gems", "Bạn nhận": "You receive", "Địa chỉ ví TON": "TON wallet address", "UQ… hoặc EQ…": "UQ… or EQ…", "Memo / comment (nếu rút về sàn)": "Memo / comment (for exchange deposits)", "10.000 Ngọc = 1 Gram (TON). Phí rút 5% + 50 Ngọc phí mạng. Kiểm tra kỹ địa chỉ, giao dịch blockchain không hoàn lại được.": "10,000 Gems = 1 Gram (TON). 5% fee + 50 Gems network fee. Double-check the address: blockchain transfers cannot be reversed.", "RÚT": "WITHDRAW", "Đóng": "Close", "Hằng ngày": "Daily", "Thành tựu": "Achievements", "Mời bạn": "Invite", "Cá ông lão câu được đều thả vào lồng nhà bè, đổi ra coin và Ngọc. Thu hoạch để chuyển vào ví.": "Every fish the old man catches goes into the raft-house cage and turns into coins and Gems. Harvest to move them to your wallet.", "coin": "coins", "Sức chứa kho": "Storage capacity", "1 giờ": "1 h", "60 phút": "60 min", "Hết hạn mức Ngọc nên ông lão chỉ câu ra coin. Xem 1 quảng cáo để mở thêm hạn mức đào.": "Gem quota used up, so the old man only earns coins. Watch 1 ad to unlock more quota.", "Nhà bè đầy thì ông lão": "When the raft house is full, the old man", "nghỉ": "rests", ", không câu cá nữa cho tới khi bạn thu hoạch. Nâng cấp \"Kho nhà bè\" để chứa lâu hơn.": " and stops fishing until you harvest. Upgrade \"Raft Storage\" to hold more.", "THU HOẠCH VỀ VÍ": "HARVEST TO WALLET", "📺 XEM QC · +": "📺 WATCH AD · +", "HẠN MỨC ĐÀO": "GEM QUOTA", "Rương báu dưới đáy!": "Treasure from the deep!", "Lưỡi câu móc trúng một rương báu cũ.": "The hook snagged an old treasure chest.", "XEM QC · NHẬN X2": "WATCH AD · GET X2", "Điểm danh ngày": "Daily check-in · day", "Vào game mỗi ngày để thưởng tăng dần (tối đa ngày 7).": "Play every day for growing rewards (up to day 7).", "Tạm hết quảng cáo 🙏": "No ads right now 🙏", "Hiện chưa có quảng cáo để xem. Bạn chờ khoảng": "There are no ads to show yet. Please wait about", "1 phút": "1 minute", "rồi thử lại nhé.": "and try again.", "💡 Mẹo: xem quảng cáo ở": "💡 Tip: watching an ad on", "bất kỳ nút nào": "any button", "(X2 coin, siêu tốc, túi coin, nâng cấp, nhiệm vụ…) cũng đều": "(X2 coins, turbo, coin bag, upgrades, tasks…) always", "cộng thêm hạn mức đào Ngọc": "adds Gem quota", "Đã hiểu": "Got it", "QUẢNG CÁO THỬ NGHIỆM": "TEST AD", "Đang phát quảng cáo": "Playing ad", "Đây là màn hình thử. Điền blockId AdsGram trong file để hiện quảng cáo thật.": "This is a test screen. Set the AdsGram blockId in the file to show real ads.", "Bỏ qua (không nhận thưởng)": "Skip (no reward)", "Ông Lão Câu Cá": "Old Man Fishing", "Phiên Telegram không hợp lệ. Hãy mở lại game.": "Invalid Telegram session. Please reopen the game.", "Không đủ Ngọc.": "Not enough Gems.", "Không tìm thấy người chơi.": "Player not found.", "Lỗi máy chủ.": "Server error.", "Rút tối thiểu 1000 Ngọc.": "Minimum withdrawal is 1000 Gems."};
+function L(s) { if (LANG === "vi") return s; var t = I18N[s]; return t == null ? s : t; }
+function i18nDom(root) {
+  document.documentElement.lang = LANG;
+  if (LANG === "vi") return;
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+  while ((n = w.nextNode())) { var t = n.nodeValue, k = t.trim(); if (k && I18N[k] != null) n.nodeValue = t.replace(k, I18N[k]); }
+  root.querySelectorAll("[aria-label],[placeholder],[title]").forEach(function (e) {
+    ["aria-label", "placeholder", "title"].forEach(function (a) { var v = e.getAttribute(a); if (v && I18N[v] != null) e.setAttribute(a, I18N[v]); });
+  });
+  document.title = L("Ông Lão Câu Cá");
+}
+</script>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d00;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">TEST COPY - SPEED x10 - BUKAN GAME ASLI</div>
+<div id="app">
+ <header class="hud">
+  <div class="coins"><svg class="coin" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2Z" fill="#c08a2e"/><path d="M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2Z" fill="#ffc857"/><path d="M5 3h2v1h1v4H7v1H5V8H4V4h1Z" fill="#c99d4e"/><path d="M3 3h1v2H3Z" fill="#fff1c2"/></svg><div><b id="coins">0</b><small id="rate">+0 / giây</small></div></div>
+  <button class="gembtn" id="gemBtn" aria-label="Ví Ngọc và rút thưởng"><svg class="gem" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h6l3 3-6 7-6-7Z" fill="#3a6f8f"/><path d="M3 2h6l2 2-5 6-5-6Z" fill="#7fd6f0"/><path d="M4 2h4l1 2H3Z" fill="#c9f3ff"/><path d="M5 5h2v3H6Z" fill="#4fb3d6"/></svg><div><small>NGỌC · VÍ</small><b id="gems">0</b></div></button>
+  <button class="mapbtn" id="mapBtn" aria-label="Mở shop bản đồ"><small>BẢN ĐỒ · SHOP</small><b id="mapName">Ao làng</b></button>
+ </header>
+ <button class="quota" id="quotaBar" aria-label="Hạn mức đào Ngọc. Xem quảng cáo để tăng"><span class="ql">⛏ HẠN MỨC NGỌC</span><span class="qb"><i id="quotaFill"></i></span><b id="quotaTxt">…</b><span class="qad" id="quotaAd" role="button" aria-label="Xem quảng cáo để tăng hạn mức Ngọc">📺 +0</span></button>
+ <div class="stage" id="stage">
+  <button class="langbtn" id="langBtn" aria-label="Language / Ngôn ngữ"><span data-l="en">EN</span><span data-l="vi">VI</span></button>
+  <canvas id="scene" width="360" height="520" aria-label="Ông lão tự động câu cá trên thuyền"></canvas>
+  <div class="maplabel" id="mapLabel"></div>
+  <button class="taskbtn" id="taskBtn" aria-label="Nhiệm vụ"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 1h8v10H2Z" fill="#3a2108"/><path d="M3 2h6v8H3Z" fill="#fff1c2"/><path d="M4 0h4v2H4Z" fill="#c08a2e"/><path d="M4 4h1v1H4Zm2 0h2v1H6ZM4 6h1v1H4Zm2 0h2v1H6ZM4 8h1v1H4Zm2 0h2v1H6Z" fill="#3a2108"/></svg>NHIỆM VỤ<span class="badge" id="taskBadge" hidden>0</span></button>
+  <div class="boost-tag" id="boostTag" hidden>X2 COIN · 0:00</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="crate" id="crateBtn" hidden><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 3h10v8H1Z" fill="#3a2108"/><path d="M2 4h8v6H2Z" fill="#c3976b"/><path d="M1 3h10v2H1Zm4 0h2v8H5Z" fill="#eed09a"/></svg>RƯƠNG BÁU</button>
+  <button id="shipA11y" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" aria-label="Mở nhà bè để thu hoạch Ngọc">Nhà bè</button>
+  <div class="tap-hint" id="tapHint">Chạm nhà bè để thu hoạch coin + Ngọc · chạm chỗ khác để chèo nhanh</div>
+ </div>
+ <section class="panel">
+  <div class="ads">
+   <button class="ad-btn ad-boost" id="adBoost"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 2h10v7H1Z" fill="#06343a"/><path d="M2 3h8v5H2Z" fill="#2f9a96"/><path d="M5 4h1v1h1v1H6v1H5Z" fill="#fff3dc"/><path d="M4 9h4v1H4Z" fill="#06343a"/></svg><div>X2 COIN<small id="boostSub">+3 phút</small></div></button>
+   <button class="ad-btn ad-super" id="adSuper"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0 2 7h3l-1 5 6-8H7Z" fill="#3a1408"/><path d="M7 1 3 6h3l-1 4 4-5H6Z" fill="#fff1c2"/></svg><div>SIÊU TỐC<small id="superSub">x2 chèo+kéo</small></div></button>
+   <button class="ad-btn ad-bag" id="adBag"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 1h4v2H4Z" fill="#3a2108"/><path d="M2 3h8v1h1v6h-1v1H2v-1H1V4h1Z" fill="#3a2108"/><path d="M3 4h6v6H3Z" fill="#c99d4e"/><path d="M5 5h2v1h1v1H6v1h2v1H5V8H4V7h2V6H4V5Z" fill="#fff1c2"/></svg><div>TÚI COIN<small id="bagSub">+0 coin</small></div></button>
+  </div>
+  <div class="ups" id="ups"></div>
+ </section>
+</div>
+
+<div class="modal" id="offline" role="dialog" aria-modal="true" aria-labelledby="offTitle">
+ <div class="box"><h2 id="offTitle">Ông lão câu cá chăm chỉ!</h2><p id="offCopy">Trong lúc bạn vắng mặt, ông lão vẫn ngồi câu.</p><div class="big" id="offAmount">+0</div>
+  <div class="row"><button class="btn pri" id="offAd">XEM QUẢNG CÁO · NHẬN X3</button><button class="btn sec" id="offTake">Nhận</button></div></div>
+</div>
+<div class="modal" id="shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+ <div class="box"><div class="shop-head"><h2 id="shopTitle">Shop bản đồ</h2><span class="wallet" id="shopCoins">0 coin</span><button id="shopClose" aria-label="Đóng shop">×</button></div>
+  <p style="margin:0 0 10px;font-size:13px">Map đắt hơn cho nhiều coin hơn và <b style="color:#9fe3f5">thêm 5% Ngọc mỗi quảng cáo</b> (map cuối Ngọc x1,5). Mở map bằng coin, Ngọc x tính theo map đang chơi. Map đã mua có thể quay lại bất cứ lúc nào.</p>
+  <div class="maplist" id="maplist"></div></div>
+</div>
+<div class="modal" id="wallet" role="dialog" aria-modal="true" aria-labelledby="walTitle">
+ <div class="box wal" style="max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain"><div class="shop-head"><h2 id="walTitle">Ví Ngọc</h2><button id="walClose" aria-label="Đóng ví">×</button></div>
+  <div class="bal"><svg class="gem" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h6l3 3-6 7-6-7Z" fill="#3a6f8f"/><path d="M3 2h6l2 2-5 6-5-6Z" fill="#7fd6f0"/><path d="M4 2h4l1 2H3Z" fill="#c9f3ff"/><path d="M5 5h2v3H6Z" fill="#4fb3d6"/></svg><span id="walGems">0</span></div>
+  <div class="kv"><span>Tiến độ rút tối thiểu</span><b id="walMin">0 / 1.000</b></div><div class="bar"><i id="walBar" style="width:0%"></i></div>
+  <div class="kv"><span>Đã câu</span><b id="stolen">0</b></div>
+  <div class="swap"><div class="kv"><span>Đổi Ngọc sang Coin</span><b id="swRate">1 Ngọc = 10 coin</b></div>
+   <div class="sw"><button id="sw50">1</button><button id="sw500">10</button><button id="swAll">TẤT CẢ</button></div></div>
+  <div class="swap" id="wdBox"><div class="kv"><span><b style="color:#9fe3f5">Rút về Gram (TON)</b></span><b id="tonAmt" style="color:#9fe3f5;font-weight:600;font-size:12px">Tối thiểu 1.000</b></div>
+   <label for="wdAmt" style="display:block;text-align:left;font-size:12.5px;color:#f0dcc0;margin:8px 0 4px">Số Ngọc cần rút</label>
+   <div style="display:flex;gap:6px"><input id="wdAmt" type="number" inputmode="numeric" min="0" step="1" placeholder="Tối thiểu 1.000" style="flex:1;min-height:44px;border-radius:10px;border:1px solid #7fd6f066;background:#3a2317;color:#fff3dc;font-size:16px;padding:8px 10px"><button id="wdMax" style="min-width:64px;border-radius:10px;border:0;background:#ff8b5e;color:#3a1408;font-weight:800;font-size:13px">TỐI ĐA</button></div>
+   <div class="kv" style="margin-top:6px"><span>Phí rút (<span id="wdFeePct">5%</span>)</span><b id="wdFee">0 Ngọc</b></div>
+   <div class="kv"><span>Bạn nhận</span><b id="wdNet" style="color:#9fe3f5">0 Gram</b></div>
+   <label for="tonAddr" style="display:block;text-align:left;font-size:12.5px;color:#f0dcc0;margin:8px 0 4px">Địa chỉ ví TON</label>
+   <input id="tonAddr" autocomplete="off" spellcheck="false" placeholder="UQ… hoặc EQ…" style="width:100%;min-height:44px;border-radius:10px;border:1px solid #7fd6f066;background:#3a2317;color:#fff3dc;font:15px/1.2 ui-monospace,monospace;padding:8px 10px">
+   <input id="tonMemo" autocomplete="off" placeholder="Memo / comment (nếu rút về sàn)" style="width:100%;min-height:40px;border-radius:10px;border:1px solid #e0a96d60;background:#3a2317;color:#fff3dc;font-size:15px;padding:8px 10px;margin-top:6px">
+   <p id="tonErr" style="color:#ffb18a;font-size:12.5px;margin:6px 0 0;min-height:16px;text-align:left"></p>
+   <div id="wdHist" style="text-align:left;margin-top:10px"></div>
+   <p style="font-size:11.5px;margin:2px 0 8px;text-align:left;color:#d7b78f">10.000 Ngọc = 1 Gram (TON). Phí rút 5% + 50 Ngọc phí mạng. Kiểm tra kỹ địa chỉ, giao dịch blockchain không hoàn lại được.</p>
+   <button class="btn pri" id="tonSend" style="width:100%">RÚT</button></div></div>
+</div>
+<div class="modal" id="tasks" role="dialog" aria-modal="true" aria-labelledby="taskTitle">
+ <div class="box" style="width:min(440px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;padding:16px;text-align:left">
+  <div class="shop-head"><h2 id="taskTitle">Nhiệm vụ</h2><span class="wallet" id="taskCoins">0 coin</span><button id="taskClose" aria-label="Đóng">×</button></div>
+  <div class="tabs"><button data-tab="daily" class="on">Hằng ngày</button><button data-tab="ach">Thành tựu</button><button data-tab="ref">Mời bạn</button></div>
+  <div class="tasklist" id="taskList"></div></div>
+</div>
+<div class="modal" id="ship" role="dialog" aria-modal="true" aria-labelledby="shipTitle">
+ <div class="box wal"><div class="shop-head"><h2 id="shipTitle">Nhà bè</h2><button id="shipClose" aria-label="Đóng">×</button></div>
+  <p style="margin:0 0 6px">Cá ông lão câu được đều thả vào lồng nhà bè, đổi ra coin và Ngọc. Thu hoạch để chuyển vào ví.</p>
+  <div class="bal"><svg class="gem" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 1h6l3 3-6 7-6-7Z" fill="#3a6f8f"/><path d="M3 2h6l2 2-5 6-5-6Z" fill="#7fd6f0"/><path d="M4 2h4l1 2H3Z" fill="#c9f3ff"/><path d="M5 5h2v3H6Z" fill="#4fb3d6"/></svg><span id="shipStore">0</span></div>
+  <div class="bal" style="color:#ffc857;font-size:24px;margin-top:-4px">● <span id="shipCoin">0</span><small style="font-size:13px;margin-left:6px">coin</small></div>
+  <div class="kv"><span>Sức chứa kho</span><b id="shipCap">1 giờ</b></div><div class="bar"><i id="shipBar" style="width:0%"></i></div>
+  <div class="kv"><span id="shipLeftL">Đầy sau</span><b id="shipLeft">60 phút</b></div>
+  <p id="shipQuotaNote" style="font-size:12.5px;color:#ffb18a;margin:6px 0 0" hidden>Hết hạn mức Ngọc nên ông lão chỉ câu ra coin. Xem 1 quảng cáo để mở thêm hạn mức đào.</p>
+  <p style="font-size:12px;margin:8px 0 12px">Nhà bè đầy thì ông lão <b>nghỉ</b>, không câu cá nữa cho tới khi bạn thu hoạch. Nâng cấp "Kho nhà bè" để chứa lâu hơn.</p>
+  <button class="btn pri" id="harvest" style="width:100%">THU HOẠCH VỀ VÍ</button>
+  <button class="btn" id="shipAd" style="width:100%;margin-top:8px;background:#ffc857;color:#3a2108;border:0;font-weight:800;box-shadow:0 3px #c08a2e">📺 XEM QC · +<span id="shipAdN">4,76</span> HẠN MỨC ĐÀO</button></div>
+</div>
+<div class="modal" id="crate" role="dialog" aria-modal="true" aria-labelledby="crTitle">
+ <div class="box"><h2 id="crTitle">Rương báu dưới đáy!</h2><p>Lưỡi câu móc trúng một rương báu cũ.</p><div class="big" id="crAmt">+0</div>
+  <div class="row"><button class="btn pri" id="crAd">XEM QC · NHẬN X2</button><button class="btn sec" id="crTake">Nhận</button></div></div>
+</div>
+<div class="modal" id="daily" role="dialog" aria-modal="true" aria-labelledby="dyTitle">
+ <div class="box"><h2 id="dyTitle">Điểm danh ngày <span id="dyStreak">1</span></h2><p>Vào game mỗi ngày để thưởng tăng dần (tối đa ngày 7).</p><div class="big" id="dyAmt">+0</div>
+  <div class="row"><button class="btn pri" id="dyAd">XEM QC · NHẬN X2</button><button class="btn sec" id="dyTake">Nhận</button></div></div>
+</div>
+<div class="modal" id="noAd" role="dialog" aria-modal="true" aria-labelledby="naTitle">
+ <div class="box"><h2 id="naTitle">Tạm hết quảng cáo 🙏</h2><p>Hiện chưa có quảng cáo để xem. Bạn chờ khoảng <b>1 phút</b> rồi thử lại nhé.</p>
+  <p style="background:#24150d;border-radius:10px;padding:8px 10px;color:#9fe3f5">💡 Mẹo: xem quảng cáo ở <b>bất kỳ nút nào</b> (X2 coin, siêu tốc, túi coin, nâng cấp, nhiệm vụ…) cũng đều <b>cộng thêm hạn mức đào Ngọc</b>.</p>
+  <div class="row"><button class="btn pri" id="naOk">Đã hiểu</button></div></div>
+</div>
+<div class="adscreen" id="adscreen" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+ <span class="lbl">QUẢNG CÁO THỬ NGHIỆM</span><h3 id="adTitle">Đang phát quảng cáo</h3>
+ <div class="count" id="adCount">5</div>
+ <p>Đây là màn hình thử. Điền blockId AdsGram trong file để hiện quảng cáo thật.</p>
+ <button class="btn sec" id="adSkip">Bỏ qua (không nhận thưởng)</button>
+</div>
+
+<script>
+/* OMF TEST SHIM: only runs when NOT inside real Telegram. Lets the test
+   copy use a pasted ?initData= (24h validity) so it can talk to the real
+   server with a TEST Telegram account. Delete this block for offline-only. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var id = q.get('initData');
+    if (id) { try { localStorage.setItem('omf_test_initData', id); } catch (e) {} }
+    else { try { id = localStorage.getItem('omf_test_initData'); } catch (e) {} }
+    if (id && !window.Telegram) {
+      var u = null, ad = 0;
+      try {
+        var p = new URLSearchParams(id);
+        var us = p.get('user'); if (us) u = JSON.parse(us);
+        ad = parseInt(p.get('auth_date') || '0', 10);
+      } catch (e) {}
+      window.Telegram = { WebApp: {
+        initData: id,
+        initDataUnsafe: { user: u, auth_date: ad },
+        ready: function () {}, expand: function () {},
+        disableVerticalSwipes: function () {}, setHeaderColor: function () {},
+        HapticFeedback: { notificationOccurred: function () {}, impactOccurred: function () {}, selectionChanged: function () {} },
+        isVersionAtLeast: function () { return false; },
+        requestWriteAccess: function () {}
+      }};
+    }
+  } catch (e) {}
+})();
+</script>
+<script>if(!Object.fromEntries)Object.fromEntries=function(it){var o={};Array.from(it).forEach(function(p){o[p[0]]=p[1]});return o};var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+(function() {
+  "use strict";
+  i18nDom(document.body);
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+  const _t0 = performance.now(), _base = (() => {
+    var _a2, _b2, _c2;
+    const a = Number((_c2 = (_b2 = (_a2 = window.Telegram) == null ? void 0 : _a2.WebApp) == null ? void 0 : _b2.initDataUnsafe) == null ? void 0 : _c2.auth_date);
+    return a > 1e9 ? a * 1e3 : Date.now();
+  })();
+  const NOW = () => _base + (performance.now() - _t0);
+  const CONFIG = {
+    ADSGRAM_BLOCK_ID: "63945",
+    // blockId Rewarded (partner.adsgram.ai), ví dụ '12345'
+    INTERSTITIAL_BLOCK_ID: "",
+    // blockId Interstitial (dạng 'int-12345'), để trống = tắt
+    INTERSTITIAL_GAP: 180,
+    // giây tối thiểu giữa 2 quảng cáo chuyển cảnh
+    // --- KINH TẾ RÚT THƯỞNG: Ngọc chỉ sinh ra từ lượt xem QC ---
+    AD_CPM_USD: 1,
+    // doanh thu THẬT / 1000 lượt xem rewarded (lấy từ trang AdsGram)
+    PAYOUT_SHARE: 0.5,
+    // chia 50/50: người chơi nhận 50% doanh thu mỗi lượt QC vào hạn mức
+    SWAP_SECONDS_PER_AD: 300,
+    // số Ngọc của 1 QC đổi được ~5 phút thu nhập coin
+    SWAP_MIN: 100,
+    // tối thiểu 100 Coin / 1 Ngọc
+    GEM_PER_TON: 1e4,
+    // 10.000 Ngọc = 1 TON
+    TON_USD: 1.05,
+    // giá 1 TON (USD, 12/2026). CẬP NHẬT THƯỜNG XUYÊN: giá TON tăng mà không sửa sẽ trả quá 50%
+    MAP_GEM_STEP: 0.05,
+    // mỗi map mở khoá tăng thêm 5% Ngọc mỗi QC (map 11 = x1,5; máy chủ giới hạn tối đa x1,5)
+    MIN_WITHDRAW_GEMS: 1e3,
+    // rút tối thiểu 1.000 Ngọc = 0,1 TON
+    WITHDRAW_FEE: 0.05,
+    // phí rút 5% (giữ lại, không trả)
+    WITHDRAW_FEE_FIXED: 50,
+    // + 50 Ngọc (0,005 TON) mỗi lệnh để bù phí mạng TON
+    FREE_DAILY_GEMS: 1,
+    // Ngọc trộm được mỗi ngày KHÔNG cần QC (≈0,0001 TON). Đặt 0 để tuyệt đối không lỗ
+    STEAL_GEM_RATE: 0.045,
+    // Ngọc mỗi con = 0,045 × √(giá loài × Chợ đêm) × hệ số map (vẫn bị giới hạn bởi số QC đã xem)
+    AD_TIMEOUT: 75,
+    // giây: quảng cáo không phản hồi thì mở khoá lại các nút
+    DAILY_GEM_ADS: 1e9,
+    // không giới hạn số QC mỗi ngày (mỗi QC mở thêm hạn mức Ngọc)
+    API_URL: "https://ong-lao-cau-ca.loankoko9988.workers.dev",
+    // địa chỉ máy chủ Cloudflare Worker (vd 'https://ufo-trom-bo.xxx.workers.dev'). Trống = chạy offline, chưa rút được
+    BOT_USERNAME: "OldManFishingBot",
+    // tên bot, không có @ (vd 'UfoTromBoBot') — dùng để tạo link mời
+    APP_SHORT_NAME: "play",
+    // short name nếu tạo bằng /newapp; trống = dùng Main Mini App của bot (t.me/bot?startapp=)
+    REF_WELCOME_COINS: 5e3,
+    // quà coin cho người được mời, nhận ngay lần mở đầu tiên
+    REF_WELCOME_GEMS: 50,
+    // quà Ngọc cho người được mời, máy chủ cộng khi họ xem đủ REF_QUALIFY_ADS quảng cáo
+    REF_QUALIFY_ADS: 10,
+    // bạn được mời phải xem đủ 10 QC mới được tính (máy chủ kiểm tra)
+    // --- BUFF ---
+    BOOST_SECONDS: 180,
+    // x2 coin: +3 phút mỗi QC
+    BOOST_MAX: 900,
+    // cộng dồn tối đa 15 phút
+    SUPER_SECONDS: 180,
+    // siêu tốc: x2 tốc độ bay + hút trong 3 phút
+    SUPER_COOLDOWN: 300,
+    BAG_COOLDOWN: 180,
+    // túi coin: 3 phút / lần
+    AD_LEVEL_ADS: 3,
+    // nâng cấp xen kẽ: cấp lẻ mua bằng vàng, cấp chẵn mở bằng quảng cáo (3 QC)
+    AD_LEVEL_STEP: 50,
+    // cứ mỗi 50 cấp thì cần thêm 1 QC (Lv0-49: 3, Lv50-99: 4, …)
+    CRATE_EVERY: 15,
+    // cứ 15 chuyến giao hàng rơi 1 thùng
+    STORE_BASE_MIN: 60,
+    // kho nhà bè chứa Ngọc đào được trong 60 phút, sau đó phải vào thu hoạch
+    STORE_PER_LV_MIN: 3,
+    // mỗi cấp 'Kho nhà bè' +3 phút
+    OFFLINE_CAP: 28800,
+    // AFK: coin tối đa 8 giờ khi offline; Ngọc đào liên tục tới khi hết hạn mức
+    OFFLINE_RATE: 0.5
+  };
+  const tg = (_a = window.Telegram) == null ? void 0 : _a.WebApp;
+  const inTG = !!(tg && tg.initData);
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      (_b = tg.disableVerticalSwipes) == null ? void 0 : _b.call(tg);
+      (_c = tg.setHeaderColor) == null ? void 0 : _c.call(tg, "#0c1228");
+      (_d = tg.setBackgroundColor) == null ? void 0 : _d.call(tg, "#10162f");
+      (_e = tg.setBottomBarColor) == null ? void 0 : _e.call(tg, "#132a35");
+      if ((_f = tg.isVersionAtLeast) == null ? void 0 : _f.call(tg, "8.0")) (_g = tg.lockOrientation) == null ? void 0 : _g.call(tg);
+    } catch (e) {
+    }
+  }
+  const haptic = (k = "light") => {
+    var _a2;
+    try {
+      (_a2 = tg == null ? void 0 : tg.HapticFeedback) == null ? void 0 : _a2.impactOccurred(k);
+    } catch (e) {
+    }
+  };
+  const notify = (k = "success") => {
+    var _a2;
+    try {
+      (_a2 = tg == null ? void 0 : tg.HapticFeedback) == null ? void 0 : _a2.notificationOccurred(k);
+    } catch (e) {
+    }
+  };
+  const cloud = inTG && ((_h = tg.isVersionAtLeast) == null ? void 0 : _h.call(tg, "6.9")) ? tg.CloudStorage : null;
+  let adCtl = null, adInt = null, lastInt = 0;
+  function initAds() {
+    try {
+      if (!inTG || !window.Adsgram) return;
+      if (!adCtl && CONFIG.ADSGRAM_BLOCK_ID) {
+        adCtl = window.Adsgram.init({ blockId: CONFIG.ADSGRAM_BLOCK_ID });
+        for (const ev of ["onBannerNotFound", "onNonStopShow", "onTooLongSession"]) try {
+          adCtl.addEventListener(ev, () => openNoAd());
+        } catch (e) {
+        }
+      }
+      if (!adInt && CONFIG.INTERSTITIAL_BLOCK_ID) adInt = window.Adsgram.init({ blockId: CONFIG.INTERSTITIAL_BLOCK_ID });
+    } catch (e) {
+    }
+  }
+  function interstitial() {
+    initAds();
+    if (!adInt || adBusy || NOW() - lastInt < CONFIG.INTERSTITIAL_GAP * 1e3) return;
+    lastInt = NOW();
+    adInt.show().catch(() => {
+    });
+  }
+  let adBusy = false, adStart = 0;
+  function demoAd() {
+    return new Promise((res) => {
+      const el = $("#adscreen");
+      let n = 5;
+      $("#adCount").textContent = n;
+      el.classList.add("open");
+      const iv = setInterval(() => {
+        n--;
+        $("#adCount").textContent = Math.max(0, n);
+        if (n <= 0) {
+          done(true);
+        }
+      }, 1e3);
+      function done(ok) {
+        clearInterval(iv);
+        el.classList.remove("open");
+        $("#adSkip").onclick = null;
+        res(ok);
+      }
+      $("#adSkip").onclick = () => done(false);
+    });
+  }
+  function openNoAd() {
+    $("#noAd").classList.add("open");
+  }
+  async function showAd() {
+    if (adBusy && NOW() - adStart < CONFIG.AD_TIMEOUT * 1e3) return false;
+    adBusy = true;
+    adStart = NOW();
+    paused = true;
+    refreshUI();
+    let ok = false, adErr = null;
+    initAds();
+    try {
+      if (adCtl) {
+        const r = await Promise.race([adCtl.show(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), CONFIG.AD_TIMEOUT * 1e3))]);
+        ok = !!r && r.done !== false;
+      } else if (!inTG) ok = await demoAd();
+      else {
+        toast(L("Quảng cáo chưa sẵn sàng, thử lại sau."));
+        adBusy = false;
+        paused = false;
+        last = performance.now();
+        refreshUI();
+        return false;
+      }
+    } catch (e) {
+      ok = false;
+      adErr = e;
+    }
+    adBusy = false;
+    paused = false;
+    last = performance.now();
+    if (ok) {
+      rollDay();
+      S.dst.ads++;
+      if (API()) {
+        adPending++;
+        adPendAt = Date.now();
+        capWarned = false;
+        float(180, G - 200, "+" + fmtG(gemPerAd() * gemMul()) + L(" Ngọc hạn mức đào"), "#9fe3f5", 9);
+        refreshQuota();
+        pollAds();
+      } else grantGems();
+    } else if (adErr && String(adErr && adErr.message) !== "timeout") openNoAd();
+    else toast(adErr ? L("Quảng cáo không phản hồi, thử lại sau.") : L("Chưa xem hết quảng cáo, chưa nhận thưởng."));
+    refreshUI();
+    return ok;
+  }
+  const $ = (s) => document.querySelector(s);
+  const KEY = "ong-lao-cau-ca-v1";
+  const KINDS = [
+    { id: "ro", name: L("Cá rô"), val: 1, mass: 0.6 },
+    { id: "tom", name: L("Tôm càng"), val: 1.5, mass: 0.65 },
+    { id: "chep", name: L("Cá chép"), val: 3, mass: 0.85 },
+    { id: "loc", name: L("Cá lóc"), val: 4, mass: 0.7 },
+    { id: "cua", name: "Cua", val: 4.5, mass: 0.9 },
+    { id: "muc", name: L("Mực"), val: 6, mass: 1 },
+    { id: "thu", name: L("Cá thu"), val: 9, mass: 1.1 },
+    { id: "ngu", name: L("Cá ngừ"), val: 13, mass: 1.15 },
+    { id: "hong", name: L("Cá hồng"), val: 18, mass: 1.3 },
+    { id: "mu", name: L("Cá mú"), val: 25, mass: 1.25 },
+    { id: "hoi", name: L("Cá hồi"), val: 35, mass: 1.2 }
+  ];
+  const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
+  const PALS = [
+    { sky: ["#10162f", "#29365c", "#637c86"], ridges: ["#344764", "#385c70", "#3e7775"], leaf: ["#123e43", "#216354", "#408968", "#76af78"], turf: ["#38715a", "#65a16b", "#b0c77f"], dirt: ["#3e3b46", "#55434a", "#73524d"], accent: "#9affcf", water: ["#224e69", "#397f8d", "#8ccbb8"] },
+    { sky: ["#271b3c", "#754568", "#df987e"], ridges: ["#68475c", "#966165", "#c77e66"], leaf: ["#23545a", "#367471", "#60a28b", "#9bc3a0"], turf: ["#a06e55", "#d49c68", "#f0c88b"], dirt: ["#603c42", "#845348", "#a66c51"], accent: "#f9dc99", water: ["#325d71", "#50928f", "#a7c5aa"] },
+    { sky: ["#111c3c", "#2a4c73", "#78a4ad"], ridges: ["#335678", "#547f95", "#8aafb4"], leaf: ["#173d50", "#285e68", "#4b8890", "#b2d9d0"], turf: ["#6b9da3", "#b3d3d0", "#ecf4db"], dirt: ["#334856", "#4b6672", "#78949a"], accent: "#9ff6eb", water: ["#3b6a88", "#74acbf", "#d0e9dd"] },
+    { sky: ["#241d35", "#65485b", "#c58c74"], ridges: ["#654959", "#875e61", "#9e7568"], leaf: ["#5d4353", "#9a6260", "#c58c6c", "#e3b47d"], turf: ["#73815a", "#a6a36b", "#d1c18c"], dirt: ["#483e49", "#6f514e", "#966e58"], accent: "#e7cd9f", water: ["#3d586e", "#6b8d92", "#b9cec0"] },
+    { sky: ["#102b3b", "#285869", "#729a95"], ridges: ["#2d586b", "#3e7379", "#5e8e87"], leaf: ["#163f4c", "#27645f", "#4a9180", "#93bea0"], turf: ["#397766", "#68a486", "#b5c999"], dirt: ["#2d424c", "#42616a", "#66847c"], accent: "#9be0cb", water: ["#295b74", "#41899b", "#a0d4cb"] },
+    { sky: ["#1d2448", "#455d87", "#93b9b9"], ridges: ["#415d82", "#5c86a0", "#78a8ae"], leaf: ["#284a63", "#3c7380", "#6ca8a3", "#b9d4b8"], turf: ["#4e8c87", "#8dc0b0", "#d3e0bb"], dirt: ["#334659", "#54717b", "#91a69c"], accent: "#a4e8e2", water: ["#245774", "#4498b0", "#b1e3df"] }
+  ];
+  const MAPS = [
+    { id: "m1", name: L("Ao làng đầu xóm"), price: 0, mult: 1, biome: 0, pal: 0, species: ["ro", "tom"], enemies: ["farmer", "turret"] },
+    { id: "m2", name: L("Sông quê lục bình"), price: 5e3, mult: 1.3, biome: 0, pal: 3, species: ["chep", "ro"], enemies: ["farmer", "farmer", "turret"] },
+    { id: "m3", name: L("Đầm sen Ngọc Lam"), price: 25e3, mult: 1.6, biome: 0, pal: 5, pond: true, species: ["loc", "tom"], enemies: ["turret", "jeep"] },
+    { id: "m4", name: L("Hồ núi Sương Mù"), price: 1e5, mult: 2, biome: 2, pal: 2, species: ["chep", "loc"], enemies: ["farmer", "jeep"] },
+    { id: "m5", name: L("Vịnh đá Hoàng Hôn"), price: 4e5, mult: 2.5, biome: 1, pal: 1, species: ["cua", "muc"], enemies: ["turret", "drone", "farmer"] },
+    { id: "m6", name: L("Đảo Trăng Non"), price: 15e5, mult: 3, biome: 1, pal: 0, species: ["muc", "thu"], enemies: ["farmer", "turret", "drone"] },
+    { id: "m7", name: L("Rạn san hô Biếc"), price: 5e6, mult: 3.6, biome: 1, pal: 4, species: ["ngu", "thu", "cua"], enemies: ["farmer", "drone", "jeep"] },
+    { id: "m8", name: L("Bãi đá Lá Đỏ"), price: 16e6, mult: 4.3, biome: 1, pal: 3, species: ["mu", "hong"], enemies: ["jeep", "farmer", "drone"] },
+    { id: "m9", name: L("Biển băng Tuyết Trắng"), price: 5e7, mult: 5, biome: 2, pal: 2, species: ["hoi", "muc", "mu"], enemies: ["drone", "turret", "jeep"] },
+    { id: "m10", name: L("Vực băng Xanh Thẳm"), price: 12e7, mult: 6, biome: 2, pal: 5, species: ["ngu", "hoi"], enemies: ["jeep", "turret", "drone"] },
+    { id: "m11", name: L("Đại dương Huyền Thoại"), price: 3e8, mult: 7, biome: 1, pal: 3, species: ["hoi", "mu", "hong", "ngu", "muc"], enemies: ["turret", "jeep", "drone", "farmer"] }
+  ];
+  const MAP = Object.fromEntries(MAPS.map((m) => [m.id, m]));
+  const curMap = () => MAP[S.map] || MAPS[0];
+  const gemMul = (m = curMap()) => Math.round((1 + CONFIG.MAP_GEM_STEP * Math.max(0, MAPS.indexOf(m))) * 100) / 100;
+  const UPS = {
+    speed: { name: L("Mái chèo"), base: 120, grow: 1.13, icon: '<path d="M9 0h2v2h-1v1H9V2H8V1h1Z" fill="#6e4a30"/><path d="M8 2h1v1H8v1H7v1H6v1H5v1H4V6h1V5h1V4h1V3h1Z" fill="#c08a5a"/><path d="M1 7h3v1h1v2H4v1H2v-1H1V9H0V8h1Z" fill="#e8c88a"/>' },
+    beam: { name: L("Cần câu"), base: 150, grow: 1.13, icon: '<path d="M1 11h1V9h1V7h1V5h1V3h1V2h1V1h1V0h1v1H8v1H7v2H6v2H5v2H4v2H3v1Z" fill="#c08a5a"/><path d="M9 1h1v6H9Z" fill="#e9f2ea"/><path d="M8 7h3v2H8Z" fill="#f0c975"/><path d="M2 9h2v2H2Z" fill="#2a2a30"/>' },
+    cargo: { name: L("Kho nhà bè"), base: 360, grow: 1.15, icon: '<path d="M6 0 1 4h10Z" fill="#b08b4e"/><path d="M2 4h8v5H2Z" fill="#8a6040"/><path d="M5 6h2v3H5Z" fill="#4a3020"/><path d="M3 5h1v1H3Zm5 0h1v1H8Z" fill="#ffd89a"/><path d="M0 9h12v2H0Z" fill="#3f7bb0"/>' },
+    value: { name: L("Chợ cá"), base: 240, grow: 1.14, icon: '<path d="M2 2h8v2H2Z" fill="#b15d60"/><path d="M3 4h6v6H3Z" fill="#43505e"/><path d="M4 6h3v2H4Zm3 0h1v-1h1v4H8V8H7Z" fill="#f0c975"/><path d="M1 4h10v1H1Z" fill="#e5efdf"/>' }
+  };
+  function fresh() {
+    return { storeCoin: 0, store: 0, harvestAt: NOW(), gemRate: 0, freeUpAds: 0, dst: { ads: 0, steal: 0, ups: 0, share: 0 }, claimD: {}, claimA: {}, invites: 0, refBonus: false, tonAddr: "", dayGems: 0, swapped: 0, gems: 0, gemsTotal: 0, day: "", dayAds: 0, streak: 0, lastDay: "", superUntil: 0, freeUpAt: 0, deliveries: 0, crate: false, maps: ["m1"], map: "m1", coins: 0, stolen: 0, earned: 0, lv: { speed: 0, beam: 0, cargo: 0, value: 0 }, adProg: {}, boostUntil: 0, bagAt: 0, rate: 0, savedAt: NOW() };
+  }
+  let S = fresh();
+  function parse(raw) {
+    var _a2;
+    try {
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object") return null;
+      const s = fresh();
+      for (const k of ["storeCoin", "adsAll", "minedAll", "daysAll", "askedPm", "coins", "stolen", "earned", "boostUntil", "bagAt", "rate", "savedAt", "dayGems", "swapped", "gems", "gemsTotal", "dayAds", "streak", "superUntil", "freeUpAt", "freeUpAds", "gemRate", "store", "harvestAt", "deliveries"]) if (Number.isFinite(d[k]) && d[k] >= 0) s[k] = d[k];
+      for (const k in UPS) if (Number.isInteger((_a2 = d.lv) == null ? void 0 : _a2[k])) s.lv[k] = Math.max(0, Math.min(1e5, d.lv[k]));
+      if (d.adProg && typeof d.adProg === "object") {
+        s.adProg = {};
+        for (const k in UPS) if (Number.isInteger(d.adProg[k]) && d.adProg[k] >= 0) s.adProg[k] = Math.min(d.adProg[k], 99);
+      }
+      if (Array.isArray(d.maps)) s.maps = ["m1", ...new Set(d.maps.filter((id) => MAP[id] && id !== "m1"))];
+      if (s.maps.includes(d.map)) s.map = d.map;
+      if (d.dst && typeof d.dst === "object") {
+        for (const k of ["ads", "steal", "ups", "share"]) if (Number.isFinite(d.dst[k])) s.dst[k] = d.dst[k];
+      }
+      for (const k of ["claimD", "claimA"]) if (d[k] && typeof d[k] === "object") {
+        for (const id in d[k]) if (d[k][id] === true) s[k][id] = true;
+      }
+      if (Number.isInteger(d.invites) && d.invites >= 0) s.invites = d.invites;
+      s.refBonus = d.refBonus === true;
+      s.refPending = d.refPending === true;
+      for (const k of ["day", "lastDay"]) if (typeof d[k] === "string") s[k] = d[k];
+      if (typeof d.tonAddr === "string") s.tonAddr = d.tonAddr.slice(0, 80);
+      s.crate = d.crate === true;
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+  let lastCloud = 0;
+  function save(force = false) {
+    S.savedAt = NOW();
+    const raw = JSON.stringify(S);
+    try {
+      localStorage.setItem(KEY, raw);
+    } catch (e) {
+    }
+    if (cloud && (force || NOW() - lastCloud > 3e4) && raw.length < 4e3) {
+      lastCloud = NOW();
+      try {
+        cloud.setItem(KEY, raw, () => {
+        });
+      } catch (e) {
+      }
+    }
+  }
+  function load(cb) {
+    let local = null;
+    try {
+      local = parse(localStorage.getItem(KEY));
+    } catch (e) {
+    }
+    if (!cloud) {
+      cb(local);
+      return;
+    }
+    let done = false;
+    const fin = (s) => {
+      if (done) return;
+      done = true;
+      cb(s);
+    };
+    setTimeout(() => fin(local), 1500);
+    try {
+      cloud.getItem(KEY, (err, val) => {
+        const c = !err && val ? parse(val) : null;
+        fin(c && (!local || c.savedAt > local.savedAt) ? c : local);
+      });
+    } catch (e) {
+      fin(local);
+    }
+  }
+  const UP_COST_MULT = 3;
+  const cost = (k) => Math.floor(UP_COST_MULT * UPS[k].base * Math.pow(UPS[k].grow, S.lv[k]));
+  const spdMul = (l) => 1 + 0.02 * l / (1 + l / 60);
+  const beamMul = (l) => 1 + 0.05 * l / (1 + l / 80);
+  const valMul = (l) => 1 + 0.03 * l;
+  const capacity = () => 3;
+  const storeMin = (l) => CONFIG.STORE_BASE_MIN + CONFIG.STORE_PER_LV_MIN * l;
+  const storeMs = () => storeMin(S.lv.cargo) * 6e4;
+  const storeLeft = () => Math.max(0, storeMs() - (NOW() - S.harvestAt));
+  const storeFull = () => storeLeft() <= 0;
+  const hm = (min) => {
+    min = Math.floor(min);
+    const h = Math.floor(min / 60), m = min % 60;
+    return h ? h + L("g") + (m ? String(m).padStart(2, "0") : "") : m + L("p");
+  };
+  const upEffect = (k) => {
+    const l = S.lv[k];
+    return k === "speed" ? "x" + spdMul(l).toFixed(2) : k === "beam" ? "x" + beamMul(l).toFixed(2) : k === "cargo" ? L("chứa ") + hm(storeMin(l)) : "+" + Math.round((valMul(l) - 1) * 100) + L("% coin");
+  };
+  const superOn = () => NOW() < S.superUntil;
+  const flySpeed = () => 700 * spdMul(S.lv.speed) * (turbo > 0 ? 1.4 : 1) * (superOn() ? 2 : 1);
+  const beamPower = () => 480 * beamMul(S.lv.beam) * (superOn() ? 2 : 1);
+  const boosted = () => NOW() < S.boostUntil;
+  const valueOf = (k) => k.val * curMap().mult * valMul(S.lv.value) * (boosted() ? 2 : 1);
+  const swapRate = () => Math.max(CONFIG.SWAP_MIN, Math.round((S.rate || 0) * CONFIG.SWAP_SECONDS_PER_AD / Math.max(0.01, gemPerAd())));
+  const fmtG = (n) => (Math.floor(n * 100) / 100).toLocaleString(LOC, { maximumFractionDigits: 2 });
+  const toTon = (n) => n / CONFIG.GEM_PER_TON;
+  const bagReward = () => Math.max(10, Math.round((S.rate || 0.3) * 30));
+  const today = () => {
+    const d = new Date(NOW());
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  };
+  const gemPerAd = () => Math.floor(CONFIG.AD_CPM_USD / 1e3 * CONFIG.PAYOUT_SHARE / CONFIG.TON_USD * CONFIG.GEM_PER_TON * 100) / 100;
+  function rollDay() {
+    const d = today();
+    if (S.day !== d) {
+      S.day = d;
+      S.dayAds = 0;
+      S.dayGems = 0;
+      S.daysAll = (S.daysAll || 0) + 1;
+      S.dst = { ads: 0, steal: 0, ups: 0, share: 0 };
+      S.claimD = {};
+      capWarned = false;
+    }
+  }
+  let capWarned = false, fullWarned = false;
+  const API = () => !!(CONFIG.API_URL && inTG);
+  let srvRefEarned = 0, srvQuota = 0, srvRefClaimed = {}, srvDayAds = null, adPending = 0, adPendAt = 0, adPolling = false;
+  async function api(path, body = {}) {
+    const r = await fetch(CONFIG.API_URL.replace(/\/$/, "") + "/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(__spreadValues({ initData: tg.initData }, body)) });
+    const j = await r.json().catch(() => ({ ok: false }));
+    if (r.status === 401) toast(L(j.message) || L("Phiên hết hạn, hãy mở lại game."));
+    return j;
+  }
+  function applySrv(j) {
+    if (!j || !j.ok) return;
+    if (Number.isFinite(j.gems)) {
+      if (S.refPending && j.gems >= S.gems + CONFIG.REF_WELCOME_GEMS - 0.01 && !Number.isFinite(j.credited)) {
+        S.refPending = false;
+        toast(L("🎁 Quà chào mừng từ bạn bè: +") + CONFIG.REF_WELCOME_GEMS + L(" Ngọc vào ví!"));
+      }
+      S.gems = j.gems;
+    }
+    if (Number.isFinite(j.quota)) {
+      srvQuota = j.quota;
+      const cap = Math.round((srvQuota + adPending * gemPerAd()) * gemMul() * 100) / 100;
+      if (S.store > cap + 0.01 && !harvesting) S.store = cap;
+    }
+    if (Number.isFinite(j.refEarned)) srvRefEarned = j.refEarned;
+    if (Number.isFinite(j.dayAds)) {
+      if (srvDayAds != null && j.dayAds > srvDayAds) adPending = Math.max(0, adPending - (j.dayAds - srvDayAds));
+      srvDayAds = j.dayAds;
+    }
+    if (adPending && Date.now() - adPendAt > 18e4) adPending = 0;
+    if (Number.isInteger(j.invites)) S.invites = j.invites;
+    if (j.refClaimed) srvRefClaimed = j.refClaimed;
+    if (Number.isFinite(j.dayAds)) S.dayAds = j.dayAds;
+    save();
+    refreshHUD();
+  }
+  function askPm() {
+    var _a2;
+    try {
+      const u = (_a2 = tg == null ? void 0 : tg.initDataUnsafe) == null ? void 0 : _a2.user;
+      if (!API() || !u || u.allows_write_to_pm || S.askedPm || !tg.requestWriteAccess) return;
+      setTimeout(() => {
+        if (S.askedPm) return;
+        S.askedPm = 1;
+        save();
+        tg.requestWriteAccess((ok) => {
+          if (ok) {
+            api("subscribe").catch(() => {
+            });
+            toast(L("Đã bật nhắc nhở hằng ngày từ bot 🔔"));
+          }
+        });
+      }, 2e4);
+    } catch (e) {
+    }
+  }
+  async function pollAds() {
+    if (adPolling) return;
+    adPolling = true;
+    try {
+      for (let k = 0; k < 40 && adPending > 0; k++) {
+        await new Promise((z) => setTimeout(z, k < 10 ? 2e3 : 5e3));
+        await syncState();
+        refreshQuota();
+      }
+    } finally {
+      adPolling = false;
+    }
+  }
+  async function syncState() {
+    if (!API()) return;
+    try {
+      applySrv(await api("state"));
+    } catch (e) {
+    }
+  }
+  const gemRoom = () => {
+    rollDay();
+    const k = gemMul();
+    if (API()) return Math.max(0, Math.round(((srvQuota + adPending * gemPerAd()) * k - S.store) * 100) / 100);
+    return Math.max(0, Math.round(((CONFIG.FREE_DAILY_GEMS * (S.daysAll || 1) + (S.adsAll || 0) * gemPerAd()) * k - (S.minedAll || 0)) * 100) / 100);
+  };
+  function grantGems() {
+    rollDay();
+    if (S.dayAds >= CONFIG.DAILY_GEM_ADS) return;
+    const g = Math.round(gemPerAd() * gemMul() * 100) / 100;
+    S.dayAds++;
+    S.adsAll = (S.adsAll || 0) + 1;
+    capWarned = false;
+    float(180, G - 200, L("Ông lão câu thêm được ") + fmtG(g) + L(" Ngọc"), "#9fe3f5", 9);
+    save();
+  }
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n < 1e3) return String(n);
+    const u = ["K", "M", "B", "T", "Qa"];
+    let i = -1;
+    while (n >= 1e3 && i < u.length - 1) {
+      n /= 1e3;
+      i++;
+    }
+    return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + u[i];
+  }
+  const mmss = (s) => "".concat(Math.floor(s / 60), ":").concat(String(Math.floor(s % 60)).padStart(2, "0"));
+  const canvas = $("#scene");
+  let ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const W = 360, SC = 2, SHIP = { x: 58, y: 112 };
+  let H = 520, G = 502, BEAM_Y = 180, SURF = 182, BOAT_Y = 180;
+  function geo(h) {
+    SURF = Math.max(150, Math.round(h * 0.35));
+    G = h - 18;
+    BOAT_Y = SURF - 2;
+    BEAM_Y = BOAT_Y;
+    SHIP.y = SURF - 70;
+  }
+  const fishY = (d) => SURF + 36 + d * Math.max(40, G - 14 - (SURF + 36));
+  function fitStage() {
+    const st = $("#stage"), r = st.clientHeight / Math.max(1, st.clientWidth);
+    const nh = Math.round(Math.max(330, Math.min(760, W * r)));
+    if (nh === H && backdrop) return;
+    H = nh;
+    geo(H);
+    canvas.width = W * SC;
+    canvas.height = H * SC;
+    ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    buildBackdrop();
+  }
+  let t = 0, last = performance.now(), paused = false, turbo = 0, shieldT = 0, toastTimer = 0, rateWin = [], rateWinG = [], cargoVal = 0, cargoGem = 0;
+  let ufo = { x: 180, y: 180, vx: 0, vy: 0, mode: "seek", target: null, cargo: [], beam: false, face: 1 };
+  let animals = [], bullets = [], parts = [], floats = [], guards = [], spawnT = 0, nextId = 1;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const hash = (n) => {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  function rect(x, y, w, h, c) {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h);
+  }
+  function poly(p, c) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    ctx.closePath();
+    ctx.fill();
+  }
+  function oval(x, y, rx, ry, c) {
+    if (rx <= 0 || ry <= 0) return;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function text(s, x, y, c, size = 7, bold = false) {
+    ctx.fillStyle = c;
+    ctx.font = "".concat(bold ? "bold " : "").concat(size, "px monospace");
+    ctx.textAlign = "center";
+    ctx.fillText(s, Math.round(x), Math.round(y));
+  }
+  function glow(x, y, r, c, a = 0.3) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = a;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, c);
+    g.addColorStop(0.35, c + "88");
+    g.addColorStop(1, c + "00");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.restore();
+  }
+  let P = PALS[0], BIOME = 0, POND = false;
+  let backdrop = null;
+  // pixel line (Bresenham) — giữ đúng chất pixel, không khử răng cưa
+  function pline(x0, y0, x1, y1, c, w = 1) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy, n = 0;
+    ctx.fillStyle = c;
+    while (n++ < 900) {
+      ctx.fillRect(x0, y0, w, w);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+  const PALS2 = [
+    { night: 1, sun: '#ffd27a', sky: ['#24235a', '#b8607e', '#ffb894'], ridges: ['#5a4a7a', '#86688c', '#b48a98'], leaf: ['#283e4c', '#3b6a5c', '#64987a', '#a6cc94'], water: ['#16627e', '#2a9cb0', '#a2eadf'] },
+    { night: 0, sun: '#ffb04a', sky: ['#43264f', '#e0664a', '#ffc066'], ridges: ['#7c3f4c', '#ab5a4c', '#d98058'], leaf: ['#3a3628', '#5c5a32', '#8e8c46', '#cdbd6c'], water: ['#135878', '#2b8ca8', '#90dcd8'] },
+    { night: 0, sun: '#fff2b0', sky: ['#3d7cc2', '#88c4ea', '#e6f6ff'], ridges: ['#6c90b4', '#98b6ce', '#c6dae8'], leaf: ['#2e586a', '#497e8a', '#79aeb0', '#c0e0dc'], water: ['#16689a', '#3aa4cc', '#b6ecf6'] },
+    { night: 0, sun: '#ffd060', sky: ['#4a70aa', '#f2a65a', '#ffe0a0'], ridges: ['#8a6a5c', '#b0806c', '#d6a27e'], leaf: ['#3a5a30', '#5a8a3a', '#8ab84a', '#d0e08a'], water: ['#0e6878', '#20a0a0', '#a0f0d8'] },
+    { night: 0, sun: '#fff4c0', sky: ['#1f8ed0', '#70d0f0', '#dcf8ff'], ridges: ['#4c988a', '#78c0a0', '#a8dcc0'], leaf: ['#1e6a4a', '#2e9a5a', '#5ec070', '#b0e890'], water: ['#0a7898', '#16b4c4', '#a2f4ec'] },
+    { night: 1, sun: '#ffd27a', sky: ['#1a1240', '#4a2f7a', '#a472b0'], ridges: ['#3e3070', '#5a4590', '#8262a8'], leaf: ['#1f2a50', '#2f4a70', '#4f7a90', '#90b8c0'], water: ['#1a3f7a', '#2e6eb0', '#a2c8f0'] }
+  ];
+  const SANDS = [["#2f3a30", "#4a5440", "#6d7556"], ["#6e5d48", "#a88f68", "#d4bf92"], ["#3e4d57", "#66798280".slice(0, 7), "#9fb1b4"]];
+  const seabedY = (x) => Math.round(G - 8 - Math.sin(x * 0.031) * 4 - Math.sin(x * 0.011 + 1) * 5);
+  function palm(x, y, h, c) {
+    for (let j = 0; j < h; j++) rect(x + Math.round(Math.sin(j / h * 1.6) * 5), y - j, 2, 1, c);
+    const tx = x + Math.round(Math.sin(1.6) * 5), ty = y - h;
+    for (const [a, b] of [[-12, 4], [-9, -4], [0, -7], [9, -4], [12, 4]]) pline(tx, ty, tx + a, ty + b, c, 2);
+  }
+  function bamboo(x, y, h, c, l) {
+    for (let k = 0; k < 4; k++) {
+      const xx = x + k * 3 - 4, hh = h - k * 4 + (k % 2) * 6;
+      rect(xx, y - hh, 1, hh, c);
+      for (let j = 6; j < hh; j += 7) rect(xx - 2 + (j % 2) * 2, y - j, 4, 1, l);
+    }
+  }
+  function karst(x, w, h, c, hi, green) {
+    const b = SURF - 1;
+    poly([[x - w / 2, b], [x - w * 0.42, b - h * 0.55], [x - w * 0.3, b - h * 0.92], [x, b - h], [x + w * 0.32, b - h * 0.88], [x + w * 0.45, b - h * 0.5], [x + w / 2, b]], c);
+    for (let k = 0; k < 6; k++) rect(x - w * 0.35 + hash(k + x) * w * 0.6, b - h * 0.85 + k * h * 0.13, 1, h * 0.12, hi);
+    for (let k = 0; k < 7; k++) oval(x - w * 0.3 + hash(k + x + 9) * w * 0.6, b - h * 0.95 + hash(k + x) * h * 0.5, 3, 2, green);
+  }
+  function paintScene(map, h) {
+    const sv = { H, ctx, P, BIOME, POND };
+    H = h;
+    geo(h);
+    P = PALS2[map.pal];
+    BIOME = map.biome;
+    POND = !!map.pond;
+    const cv = document.createElement("canvas");
+    cv.width = W * SC;
+    cv.height = H * SC;
+    ctx = cv.getContext("2d");
+    ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    // --- bầu trời ---
+    let g = ctx.createLinearGradient(0, 0, 0, SURF);
+    g.addColorStop(0, P.sky[0]);
+    g.addColorStop(0.6, P.sky[1]);
+    g.addColorStop(1, P.sky[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, SURF);
+    for (let i = 0; i < 40; i++) {
+      ctx.globalAlpha = 0.08;
+      oval(hash(i + 500) * W, 24 + hash(i + 600) * Math.max(30, SURF - 90), 26 + hash(i) * 30, 3, "#b6bacb");
+    }
+    ctx.globalAlpha = 1;
+    if (BIOME === 2) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let j = 0; j < 5; j++) {
+        ctx.globalAlpha = 0.05;
+        for (let x = 0; x < W; x += 3) rect(x, SURF * 0.25 + Math.sin(x * 0.02 + j * 0.4) * 14 + j * 4, 3, 18 + Math.sin(x * 0.03) * 10, j % 2 ? "#9b73d5" : "#72efbb");
+      }
+      ctx.restore();
+    }
+    // trăng (bên trái, chừa góc phải cho nhà bè)
+    const mx = 220, my = Math.round(SURF * 0.36);
+    if (P.night) {
+      glow(mx, my, 50, "#e8e0ff", 0.25);
+      oval(mx, my, 16, 16, "#b8b0d0");
+      oval(mx - 1, my - 1, 15, 15, "#eee8f6");
+      oval(mx - 4, my - 4, 11, 10, "#fbf7ff");
+      for (let i = 0; i < 12; i++) {
+        const a = hash(i) * 6.28, r = hash(i + 22) * 11;
+        oval(mx + Math.cos(a) * r, my + Math.sin(a) * r, 1 + hash(i + 1) * 2, 1 + hash(i + 3) * 1.5, i % 3 ? "#d6d0e6" : "#e2dcef");
+      }
+    } else {
+      glow(mx, my, 80, P.sun, 0.45);
+      oval(mx, my, 18, 18, P.sun);
+      oval(mx - 2, my - 2, 14, 14, "#fff6d8");
+      for (let k = 0; k < 4; k++) { ctx.globalAlpha = 0.25; rect(mx - 30 + k * 6, my + 22 + k * 3, 60 - k * 12, 1, "#ffffff"); }
+      ctx.globalAlpha = 1;
+    }
+    // --- bờ xa ---
+    for (let l = 0; l < 2; l++) {
+      const pts = [[0, SURF]], s = l * 3.1 + map.pal;
+      for (let x = 0; x <= W + 4; x += 4) {
+        const amp = BIOME === 2 ? 26 : 12;
+        pts.push([x, Math.round((SURF - 18 - l * -8 - Math.abs(Math.sin(x * 0.017 + s)) * amp - Math.sin(x * 0.043 + s) * 5) / 2) * 2]);
+      }
+      pts.push([W, SURF]);
+      poly(pts, P.ridges[l]);
+    }
+    if (BIOME === 0) {
+      rect(0, SURF - 7, W, 7, P.leaf[0]);
+      for (let i = 0; i < 15; i++) {
+        const x = i * 25 + hash(i + 4) * 12;
+        if (i % 3 === 1) palm(x, SURF - 6, 18 + hash(i) * 12, P.leaf[0]);
+        else bamboo(x, SURF - 6, 16 + hash(i + 2) * 14, P.leaf[0], P.leaf[1]);
+      }
+      for (const hx of [170, 268]) {
+        rect(hx - 1, SURF - 12, 1, 8, "#22343a");
+        rect(hx + 14, SURF - 12, 1, 8, "#22343a");
+        rect(hx - 2, SURF - 22, 18, 10, "#2d4552");
+        poly([[hx - 5, SURF - 22], [hx + 7, SURF - 31], [hx + 19, SURF - 22]], "#1f3340");
+        rect(hx + 3, SURF - 19, 4, 4, "#ffd89a");
+        glow(hx + 5, SURF - 17, 12, "#ffb675", 0.25);
+      }
+    } else if (BIOME === 1) {
+      karst(322, 34, Math.min(70, SURF * 0.45), P.ridges[1], P.ridges[2], P.leaf[1]);
+      karst(244, 22, Math.min(46, SURF * 0.3), P.ridges[2], P.ridges[1], P.leaf[2]);
+      karst(190, 40, Math.min(84, SURF * 0.5), P.ridges[1], P.ridges[2], P.leaf[1]);
+      karst(128, 26, Math.min(56, SURF * 0.36), P.ridges[2], P.ridges[1], P.leaf[2]);
+      // thuyền buồm xa
+      const bx = 220, by = SURF - 3;
+      rect(bx - 8, by, 16, 2, "#1f2d38");
+      poly([[bx - 1, by - 1], [bx - 1, by - 15], [bx - 9, by - 2]], "#b4583e");
+      poly([[bx + 1, by - 1], [bx + 1, by - 12], [bx + 7, by - 2]], "#9a4a36");
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const x = i * 66 + hash(i) * 20, hgt = Math.min(SURF * 0.45, 40 + hash(i + 3) * 40);
+        poly([[x - 40, SURF], [x, SURF - hgt], [x + 40, SURF]], i % 2 ? P.ridges[1] : P.ridges[0]);
+        poly([[x - 11, SURF - hgt + 12], [x, SURF - hgt], [x + 11, SURF - hgt + 12], [x + 4, SURF - hgt + 9], [x - 3, SURF - hgt + 13]], "#d8e9e6");
+      }
+      for (let i = 0; i < 10; i++) {
+        const x = 120 + hash(i + 70) * 230, s2 = 8 + hash(i) * 10;
+        poly([[x, SURF - 1], [x + s2 * 0.5, SURF - s2], [x + s2, SURF - 1]], "#2b4a52");
+        rect(x + s2 * 0.5 - 1, SURF - s2 - 2, 2, 3, "#d8e9e6");
+      }
+    }
+    // --- nước trong suốt ---
+    g = ctx.createLinearGradient(0, SURF, 0, H);
+    g.addColorStop(0, P.water[1]);
+    g.addColorStop(0.3, P.water[0]);
+    g.addColorStop(1, P.night ? "#081423" : "#0b3a55");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, SURF, W, H - SURF);
+    for (let y = SURF + 8; y < H; y += 2) {
+      ctx.globalAlpha = 0.05;
+      rect(0, y, W, 1, "#000");
+    }
+    ctx.globalAlpha = 0.35;
+    rect(0, SURF, W, 5, P.sky[2]);
+    ctx.globalAlpha = 0.5;
+    for (let i = 0; i < 9; i++) rect(mx - 10 + hash(i + 40) * 20 - i, SURF + 1 + i * 2, 6 + hash(i) * 10 - i, 1, "#e5e5cb");
+    ctx.globalAlpha = 1;
+    // tia sáng xuyên nước
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (let k = 0; k < 6; k++) {
+      const x0 = 10 + k * 60 + hash(k + 11) * 20;
+      ctx.globalAlpha = 0.045;
+      poly([[x0, SURF], [x0 + 16, SURF], [x0 + 64, G], [x0 + 26, G]], P.water[2]);
+    }
+    ctx.restore();
+    // đá xa dưới nước
+    ctx.globalAlpha = 0.35;
+    const rk = [[0, H]];
+    for (let x = 0; x <= W + 6; x += 6) rk.push([x, Math.round(G - 36 - Math.abs(Math.sin(x * 0.02 + map.pal)) * 30 - hash(x) * 6)]);
+    rk.push([W, H]);
+    poly(rk, "#06101c");
+    ctx.globalAlpha = 1;
+    // --- đáy ---
+    const sd = SANDS[BIOME];
+    const bed = [[0, H]];
+    for (let x = 0; x <= W; x += 2) bed.push([x, seabedY(x)]);
+    bed.push([W, H]);
+    poly(bed, sd[1]);
+    for (let x = 0; x < W; x += 2) rect(x, seabedY(x), 2, 1, sd[2]);
+    for (let i = 0; i < 140; i++) {
+      const x = hash(i + 7) * W, y = seabedY(x) + 3 + hash(i + 19) * 16;
+      rect(x, y, 1 + Math.floor(hash(i + 33) * 3), 1, sd[i % 2 ? 0 : 2]);
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = hash(i + 150) * W, y = seabedY(x);
+      oval(x, y, 6 + hash(i) * 8, 4 + hash(i + 1) * 3, "#1c2b33");
+      oval(x - 1, y - 1, 5 + hash(i) * 7, 3 + hash(i + 1) * 2, BIOME === 2 ? "#5f7680" : "#3d4f4f");
+      rect(x - 3, y - 3, 4, 1, BIOME === 2 ? "#a9c2c6" : "#5f7570");
+    }
+    if (BIOME === 1) {
+      const cc = ["#e0707a", "#f0a35e", "#c86bb0", "#f2d16b", "#7fd6c0"];
+      for (let i = 0; i < 12; i++) {
+        const x = 8 + hash(i + 200) * 344, y = seabedY(x), c = cc[i % 5], hh = 10 + hash(i + 201) * 18;
+        if (i % 3 === 0) {
+          oval(x, y - 3, 7, 5, "#3b2a30");
+          oval(x, y - 4, 6, 4, c);
+          for (let k = 0; k < 4; k++) rect(x - 5 + k * 3, y - 6 + (k % 2), 2, 1, "#ffffff55");
+        } else {
+          rect(x, y - hh, 2, hh, c);
+          for (let k = 0; k < 4; k++) {
+            const by = y - hh * (0.3 + k * 0.18), side = k % 2 ? 1 : -1, len = 4 + hash(i + k) * 6;
+            pline(x, by, x + side * len, by - len, c, 2);
+          }
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = 30 + hash(i + 300) * 280, y = seabedY(x) - 1;
+        rect(x - 3, y, 7, 1, "#f08a3c");
+        rect(x, y - 3, 1, 7, "#f08a3c");
+        rect(x - 1, y - 1, 3, 3, "#f6b26b");
+      }
+    } else {
+      const c1 = BIOME === 2 ? "#4d6b4a" : P.leaf[1], c2 = BIOME === 2 ? "#6d8a5a" : P.leaf[2];
+      for (let i = 0; i < 24; i++) {
+        const x = hash(i + 90) * W, y = seabedY(x), hgt = (BIOME === 2 ? 30 : 14) + hash(i + 91) * (BIOME === 2 ? 70 : 40);
+        for (let j = 0; j < hgt; j += 2) rect(x + Math.round(Math.sin(j * 0.22 + i) * 2), y - j, 2, 2, j % 6 < 3 ? c2 : c1);
+        if (BIOME === 2) for (let j = 8; j < hgt; j += 9) rect(x + Math.round(Math.sin(j * 0.22 + i) * 2) + (j % 2 ? 2 : -3), y - j, 3, 2, c2);
+      }
+    }
+    if (POND) {
+      for (let i = 0; i < 7; i++) {
+        const x = 122 + i * 34 + hash(i + 77) * 8;
+        ctx.globalAlpha = 0.6;
+        for (let j = 0; j < 40 + hash(i) * 30; j += 2) rect(x + Math.round(Math.sin(j * 0.1 + i) * 2), SURF + j, 1, 2, "#3f7a4a");
+        ctx.globalAlpha = 1;
+        oval(x, SURF - 1, 9, 2, "#2a5a34");
+        oval(x, SURF - 2, 8, 2, "#4f8f4a");
+        rect(x - 2, SURF - 2, 4, 1, "#7fbf6a");
+        if (i % 2 === 0) {
+          rect(x, SURF - 10, 1, 8, "#3f7a4a");
+          poly([[x - 4, SURF - 12], [x, SURF - 18], [x + 4, SURF - 12], [x, SURF - 9]], "#e98aa8");
+          rect(x - 1, SURF - 15, 2, 3, "#f7c6d4");
+        }
+      }
+    }
+    const out = cv;
+    H = sv.H;
+    geo(H);
+    P = sv.P;
+    BIOME = sv.BIOME;
+    POND = sv.POND;
+    ctx = sv.ctx;
+    return out;
+  }
+  function buildBackdrop() {
+    const m = curMap();
+    backdrop = paintScene(m, H);
+    P = PALS2[m.pal];
+    BIOME = m.biome;
+    POND = !!m.pond;
+  }
+  const FISH = {
+    ro: { len: 9, h: 5, body: "#7f8f5e", belly: "#c9cf9a", fin: "#5d6b45", spiky: 1 },
+    chep: { len: 12, h: 7, body: "#e08a3c", belly: "#f6c46e", fin: "#c4602e", scale: 1 },
+    loc: { len: 16, h: 4, body: "#3f5a3a", belly: "#9aa77a", fin: "#2e432c", spots: "#1c2a1a" },
+    thu: { len: 14, h: 5, body: "#4d7f9e", belly: "#dfe9ea", fin: "#38627a", stripes: "#1f3c52", fork: 1 },
+    ngu: { len: 18, h: 8, body: "#22466d", belly: "#cfd8dc", fin: "#f0c84a", fork: 1, finlets: 1 },
+    hong: { len: 14, h: 7, body: "#d9545a", belly: "#f7b0a0", fin: "#b03a48" },
+    mu: { len: 17, h: 9, body: "#7a5b3e", belly: "#b99568", fin: "#5a4030", spots: "#3a281a", lips: 1 },
+    hoi: { len: 16, h: 6, body: "#9fb0b6", belly: "#f2a487", fin: "#6f8790", spots: "#45555c", fork: 1 }
+  };
+  const fishLen = (c) => 1.35 * (FISH[c.kind] ? FISH[c.kind].len : c.kind === "muc" ? 13 : c.kind === "tom" ? 10 : 7);
+  function fishArt(f, wig) {
+    const L = f.len, h = f.h, ink = "#14202b";
+    ctx.save();
+    ctx.translate(-L + 2, 0);
+    ctx.rotate(wig);
+    if (f.fork) {
+      poly([[1, 0], [-8, -h - 2], [-4, 0], [-8, h + 2]], ink);
+      poly([[0, 0], [-7, -h - 1], [-3, 0], [-7, h + 1]], f.fin);
+    } else {
+      poly([[1, 0], [-8, -h], [-8, h]], ink);
+      poly([[0, 0], [-7, -h + 1], [-7, h - 1]], f.fin);
+    }
+    ctx.restore();
+    poly([[-L * 0.45, -h + 1], [L * 0.02, -h - 4 - (f.spiky ? 2 : 0)], [L * 0.35, -h + 1]], f.fin);
+    if (f.spiky) for (let k = 0; k < 4; k++) rect(-L * 0.35 + k * 3, -h - 3, 1, 3, ink);
+    oval(0, 0, L, h, ink);
+    oval(0, 0, L - 1, h - 1, f.body);
+    oval(1, Math.round(h * 0.45), L - 3, Math.max(1, h * 0.35), f.belly);
+    if (f.stripes) for (let k = 0; k < 5; k++) rect(-L * 0.6 + k * 4, -h + 2 + (k % 2), 2, h - 2, f.stripes);
+    if (f.spots) for (let k = 0; k < 9; k++) rect(-L * 0.7 + hash(k) * L * 1.2, -h * 0.6 + hash(k + 5) * h * 0.9, 1, 1, f.spots);
+    if (f.scale) for (let k = 0; k < 5; k++) rect(-L * 0.5 + k * 4, -1 + (k % 2) * 2, 2, 1, f.belly);
+    if (f.finlets) for (let k = 0; k < 3; k++) {
+      rect(-L * 0.75 + k * 3, h - 1, 2, 2, f.fin);
+      rect(-L * 0.75 + k * 3, -h - 1, 2, 2, f.fin);
+    }
+    rect(-L * 0.35, -h + 1, L * 0.6, 1, "#ffffff40");
+    poly([[L * 0.15, 1], [-L * 0.05, h - 1], [L * 0.35, 2]], f.fin);
+    rect(L * 0.42, -h * 0.5, 1, h, f.fin);
+    rect(L * 0.6, -h * 0.35 - 1, 2, 2, "#fff8e0");
+    rect(L * 0.6 + 1, -h * 0.35 - 1, 1, 1, ink);
+    if (f.lips) rect(L - 2, 0, 3, 2, f.belly);
+  }
+  function shrimpArt(w) {
+    const ink = "#3a1c18";
+    poly([[-12, 2], [-17, -1], [-17, 6]], "#d0603e");
+    const seg = [[-9, 2, 3], [-6, 0, 3], [-3, -1, 3], [0, -1, 4], [4, 0, 4]];
+    for (const [x, y, r] of seg) oval(x, y, r + 1, r, ink);
+    seg.forEach(([x, y, r], i) => oval(x, y - 0.5, r, r - 1, i % 2 ? "#f08a6a" : "#f6a882"));
+    rect(6, -3, 3, 1, "#ffd2b8");
+    rect(6, -2, 2, 2, "#14202b");
+    pline(8, -1, 20, -7 + Math.round(w * 4), "#e5a080");
+    pline(8, 0, 19, -2 + Math.round(w * 3), "#e5a080");
+    for (let k = 0; k < 4; k++) rect(-4 + k * 3, 3 + Math.round(Math.sin(t * 12 + k) * 1), 1, 3, "#d0603e");
+  }
+  function crabArt(walk) {
+    const ink = "#3a1412";
+    for (let k = 0; k < 3; k++) {
+      const a = Math.round(Math.sin(t * 10 + k) * walk);
+      rect(-11 - k, 1 + k + a, 5, 1, ink);
+      rect(7 + k, 1 + k - a, 5, 1, ink);
+    }
+    oval(0, 0, 10, 6, ink);
+    oval(0, -1, 9, 5, "#c8453a");
+    rect(-5, -4, 10, 1, "#e8735e");
+    oval(-13, -5, 4, 3, ink);
+    oval(-13, -5, 3, 2, "#d9533f");
+    oval(13, -5, 4, 3, ink);
+    oval(13, -5, 3, 2, "#d9533f");
+    rect(-9, -3, 3, 2, "#c8453a");
+    rect(7, -3, 3, 2, "#c8453a");
+    rect(-3, -9, 1, 4, ink);
+    rect(3, -9, 1, 4, ink);
+    rect(-4, -10, 2, 2, "#fff8e0");
+    rect(2, -10, 2, 2, "#fff8e0");
+  }
+  function squidArt() {
+    const ink = "#3a2430";
+    poly([[-16, 0], [-6, -6], [6, -5], [6, 5], [-6, 6]], ink);
+    poly([[-15, 0], [-6, -5], [5, -4], [5, 4], [-6, 5]], "#f0d0d4");
+    poly([[-16, 0], [-12, -6], [-10, 0], [-12, 6]], "#d9a6b0");
+    for (let k = 0; k < 6; k++) rect(-10 + hash(k) * 12, -3 + hash(k + 3) * 6, 1, 1, "#c97a8a");
+    rect(4, -2, 2, 2, "#14202b");
+    for (let k = 0; k < 5; k++) {
+      let x = 6, y = -3 + k * 1.5;
+      for (let j = 0; j < 8; j++) {
+        rect(x + j, y + Math.round(Math.sin(t * 6 + j * 0.6 + k) * 1.2), 1, 1, k % 2 ? "#e6b8c0" : "#d9a0ac");
+      }
+    }
+  }
+  function miniFish(x, y, dir, c) {
+    rect(x - 3 * dir - (dir < 0 ? 1 : 0), y - 1, 2, 3, c[2]);
+    oval(x, y, 3, 2, c[0]);
+    rect(x - 1, y + 1, 3, 1, c[1]);
+    rect(x + 2 * dir, y - 1, 1, 1, "#14202b");
+  }
+  function drawAnimal(c) {
+    const x = Math.round(c.x), y = Math.round(c.y);
+    if (c.air) glow(x, y, 16, "#cfefff", 0.18);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1.35, 1.35);
+    const wig = Math.sin(t * (c.air ? 22 : 7) + c.phase) * (c.air ? 0.5 : 0.18);
+    if (c.air && c.kind !== "cua") ctx.rotate(-Math.PI / 2 + Math.sin(t * 14) * 0.2);
+    else if (c.air) ctx.rotate(Math.sin(t * 12) * 0.3);
+    else ctx.scale(c.dir || 1, 1);
+    if (FISH[c.kind]) fishArt(FISH[c.kind], wig);
+    else if (c.kind === "tom") shrimpArt(Math.sin(t * 5 + c.phase));
+    else if (c.kind === "cua") crabArt(c.air ? 2 : 1);
+    else if (c.kind === "muc") squidArt();
+    ctx.restore();
+  }
+  function nhaBe(x, s) {
+    const bob = Math.round(Math.sin(t * 1.1) * 1);
+    // lồng cá dưới bè
+    const top = s + 3, bot = s + 60;
+    ctx.globalAlpha = 0.25;
+    for (let xx = x - 40; xx <= x + 40; xx += 5) rect(xx, top, 1, bot - top, "#d6efe6");
+    for (let yy = top; yy <= bot; yy += 5) rect(x - 40, yy, 81, 1, "#d6efe6");
+    ctx.globalAlpha = 0.6;
+    rect(x - 41, top, 2, bot - top, "#6e5a3a");
+    rect(x + 40, top, 2, bot - top, "#6e5a3a");
+    rect(x - 41, bot, 83, 2, "#6e5a3a");
+    ctx.globalAlpha = 1;
+    const ids = ["ro", "chep", "loc", "thu", "ngu", "hong", "mu", "hoi"];
+    const n = Math.min(8, 2 + Math.floor((S.store || 0) * 3) % 7 + Math.min(4, Math.floor((S.storeCoin || 0) / 500)));
+    for (let i = 0; i < n; i++) {
+      const f = FISH[ids[(i * 3 + (S.stolen || 0)) % ids.length]], sp = 8 + i * 2, dir = i % 2 ? 1 : -1;
+      const fx = x - 34 + ((((t * sp * dir) + i * 23) % 68) + 68) % 68, fy = top + 8 + (i * 7) % (bot - top - 12) + Math.round(Math.sin(t * 2 + i) * 1);
+      miniFish(fx, fy, dir, [f.body, f.belly, f.fin]);
+    }
+    // phao + bè gỗ
+    for (const dx of [-36, -12, 12, 36]) {
+      oval(x + dx, s + 1 + bob, 6, 3, "#1c3a55");
+      oval(x + dx, s + bob, 5, 2, "#3f7bb0");
+    }
+    rect(x - 47, s - 5 + bob, 94, 6, "#2a1a12");
+    rect(x - 46, s - 4 + bob, 92, 4, "#7a5434");
+    for (let k = 0; k < 12; k++) rect(x - 46 + k * 8, s - 4 + bob, 1, 4, "#5a3b22");
+    rect(x - 46, s - 4 + bob, 92, 1, "#b08458");
+    // nhà
+    const hy = s - 5 + bob;
+    rect(x - 31, hy - 34, 58, 34, "#2a1a12");
+    rect(x - 30, hy - 33, 56, 33, "#8a6040");
+    for (let k = 0; k < 8; k++) rect(x - 30 + k * 7, hy - 33, 1, 33, "#6e4a30");
+    rect(x - 4, hy - 20, 10, 20, "#2a1a12");
+    rect(x - 3, hy - 19, 8, 19, "#4a3020");
+    rect(x + 3, hy - 10, 1, 1, "#f0c975");
+    for (const wx of [x - 24, x + 12]) {
+      rect(wx - 1, hy - 27, 11, 10, "#2a1a12");
+      rect(wx, hy - 26, 9, 8, "#ffd89a");
+      rect(wx + 1, hy - 25, 4, 3, "#fff0bc");
+      rect(wx + 4, hy - 26, 1, 8, "#ae785d");
+    }
+    glow(x - 20, hy - 22, 26, "#ffb675", 0.22);
+    glow(x + 16, hy - 22, 26, "#ffb675", 0.22);
+    // mái lá
+    poly([[x - 38, hy - 32], [x - 2, hy - 56], [x + 34, hy - 32]], "#2a1a12");
+    poly([[x - 35, hy - 33], [x - 2, hy - 54], [x + 31, hy - 33]], "#b08b4e");
+    for (let r = 0; r < 6; r++) {
+      const w = 10 + r * 11;
+      rect(x - 2 - w / 2, hy - 50 + r * 3.4, w, 1, "#8a6a38");
+    }
+    if (BIOME === 2) rect(x - 30, hy - 36, 56, 3, "#d8e9db");
+    // đèn lồng đỏ
+    for (const lx of [x - 36, x + 32]) {
+      rect(lx, hy - 32, 1, 5, "#2a1a12");
+      oval(lx, hy - 23, 3, 4, "#c2373a");
+      rect(lx - 2, hy - 24, 5, 1, "#f08a6a");
+      rect(lx - 1, hy - 19, 3, 2, "#f0c975");
+      glow(lx, hy - 23, 14, "#ff7a5a", 0.3);
+    }
+    // cột cờ nhỏ
+    rect(x + 22, hy - 66, 1, 30, "#2a1a12");
+    rect(x + 23, hy - 66, 8, 5, "#d93b3b");
+    rect(x + 26, hy - 64, 2, 1, "#f0c975");
+  }
+  function boatArt(x, y, face, reel) {
+    x = Math.round(x);
+    y = Math.round(y + Math.sin(t * 1.8) * 1.2);
+    ctx.globalAlpha = 0.3;
+    oval(x, y + 9, 26, 3, "#06101c");
+    ctx.globalAlpha = 1;
+    // đèn bão đuôi thuyền
+    const lx = x - face * 27;
+    glow(lx, y - 31, 20, "#ffb675", 0.3);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(t * 1.3) * 0.035);
+    ctx.scale(face, 1);
+    // thân ghe
+    poly([[-34, -10], [34, -10], [28, 1], [20, 7], [-20, 7], [-28, 1]], "#2a1a12");
+    poly([[-32, -9], [32, -9], [26, 0], [19, 5], [-19, 5], [-26, 0]], "#8a5a3a");
+    rect(-31, -9, 62, 2, "#c08a5a");
+    rect(-25, -4, 50, 1, "#6e4630");
+    rect(-21, 1, 42, 1, "#6e4630");
+    rect(-26, -2, 52, 1, "#b23a33");
+    // mắt ghe
+    rect(22, -7, 5, 4, "#f4f0de");
+    rect(24, -6, 2, 2, "#14202b");
+    rect(22, -7, 5, 1, "#b23a33");
+    // đèn + cột
+    rect(-27, -30, 1, 21, "#2a1a12");
+    rect(-29, -35, 5, 6, "#2a1a12");
+    rect(-28, -34, 3, 4, "#ffd58a");
+    // giỏ cá
+    rect(-20, -16, 10, 8, "#2a1a12");
+    rect(-19, -15, 8, 6, "#c9a46a");
+    for (let k = 0; k < 3; k++) rect(-19, -14 + k * 2, 8, 1, "#9a7a48");
+    if (ufo.cargo.length) {
+      rect(-17, -18, 4, 2, "#f0c975");
+      rect(-14, -17, 2, 1, "#c4602e");
+    }
+    // ông lão ngồi
+    rect(-7, -14, 13, 5, "#1a2433");
+    rect(-6, -13, 11, 4, "#2d3b55");
+    rect(4, -12, 6, 4, "#2d3b55");
+    rect(8, -9, 3, 2, "#d9a77c");
+    rect(-8, -26, 11, 13, "#14202b");
+    rect(-7, -25, 9, 12, "#3f6e8f");
+    rect(-6, -25, 2, 11, "#5a8fb0");
+    rect(-3, -20, 1, 1, "#d9e8f0");
+    rect(-3, -17, 1, 1, "#d9e8f0");
+    // đầu
+    rect(-5, -33, 9, 8, "#14202b");
+    rect(-4, -32, 7, 7, "#d9a77c");
+    rect(1, -30, 1, 1, "#14202b");
+    rect(-1, -27, 5, 3, "#eeeae0");
+    rect(0, -25, 3, 2, "#eeeae0");
+    // nón lá
+    poly([[-11, -31], [0, -42], [11, -31]], "#5a4626");
+    poly([[-10, -32], [0, -41], [10, -32]], "#e8d29a");
+    rect(-10, -32, 21, 1, "#b79c5c");
+    rect(-3, -38, 4, 1, "#f6e6b8");
+    // tay + cần
+    const tipX = reel ? 30 : 29, tipY = reel ? -38 + Math.round(Math.sin(t * 16)) : -50;
+    rect(1, -22, 6, 3, "#14202b");
+    rect(1, -21, 6, 2, "#3f6e8f");
+    rect(6, -22, 3, 3, "#d9a77c");
+    if (reel) {
+      const mx2 = 20, my2 = -40;
+      pline(7, -19, mx2, my2 + 2, "#5a3b22", 2);
+      pline(mx2, my2 + 2, tipX, tipY, "#7a5434", 1);
+    } else pline(7, -19, tipX, tipY, "#6a4628", 2);
+    rect(4, -19, 3, 3, "#2a2a30");
+    rect(5, -18, 1, 1, reel && Math.sin(t * 30) > 0 ? "#f0c975" : "#9aa0a6");
+    ctx.restore();
+    return { x: x + face * tipX, y: y + tipY };
+  }
+  function lineArt(tip) {
+    const c = ufo.target, col = "#e9f2ea";
+    if (ufo.beam && c && animals.includes(c)) {
+      const hx = c.x, hy = c.y - fishLen(c) - 1;
+      ctx.globalAlpha = 0.85;
+      pline(tip.x, tip.y, hx, hy, col);
+      ctx.globalAlpha = 0.7;
+      const k = (SURF - tip.y) / Math.max(1, hy - tip.y), ex = tip.x + (hx - tip.x) * Math.max(0, Math.min(1, k));
+      rect(ex - 4 + Math.round(Math.sin(t * 20)), SURF - 2, 9, 1, "#ffffff");
+      rect(ex - 6, SURF, 3, 1, "#ffffff");
+      rect(ex + 4, SURF, 3, 1, "#ffffff");
+      ctx.globalAlpha = 1;
+    } else {
+      const bx = Math.round(tip.x - ufo.vx * 0.12), by = Math.round(SURF + Math.sin(t * 3) * 1.2);
+      ctx.globalAlpha = 0.75;
+      pline(tip.x, tip.y, bx, by - 5, col);
+      ctx.globalAlpha = 0.45;
+      const hx = bx - Math.round(ufo.vx * 0.06), hy = by + 26;
+      pline(bx, by + 1, hx, hy, col);
+      ctx.globalAlpha = 1;
+      rect(bx - 1, by - 5, 3, 3, "#e8574f");
+      rect(bx - 1, by - 2, 3, 3, "#f4f0de");
+      rect(hx, hy, 1, 3, "#c9d2d6");
+      rect(hx - 1, hy + 2, 1, 1, "#c9d2d6");
+      rect(hx - 1, hy - 1, 3, 2, "#d98a8a");
+    }
+  }
+  function drawGuard(g) {
+    const x = Math.round(g.x), y = Math.round(g.y);
+    if (g.type === "farmer") {
+      // hải âu
+      const f = Math.sin(t * 8 + g.phase), dir = Math.cos(t * 0.5 + g.phase) > 0 ? 1 : -1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+      poly([[-2, -1], [-14, -4 - f * 6], [-6, 0]], "#14202b");
+      poly([[2, -1], [12, -4 - f * 6], [5, 0]], "#14202b");
+      poly([[-2, -1], [-13, -4 - f * 6], [-6, -1]], "#dfe6ea");
+      poly([[2, -1], [11, -4 - f * 6], [5, -1]], "#dfe6ea");
+      rect(-14, -5 - Math.round(f * 6), 3, 2, "#2b3440");
+      oval(0, 0, 7, 3, "#14202b");
+      oval(0, 0, 6, 2, "#f2f5f6");
+      oval(6, -2, 3, 3, "#f2f5f6");
+      rect(9, -2, 3, 1, "#f0a83c");
+      rect(7, -3, 1, 1, "#14202b");
+      rect(-8, -1, 3, 2, "#9aa8b0");
+      ctx.restore();
+      if (g.charge > 0) text("!", x, y - 12, "#ffd8a0", 9, true);
+    } else if (g.type === "drone") {
+      // mây giông
+      const lit = g.charge > 0 && Math.sin(t * 40) > 0;
+      oval(x, y + 2, 22, 6, "#1d2533");
+      oval(x - 9, y - 2, 11, 8, "#2c3646");
+      oval(x + 8, y - 4, 13, 9, "#34404f");
+      oval(x, y - 1, 16, 7, lit ? "#8a95a8" : "#465263");
+      rect(x - 12, y - 6, 10, 1, "#5d6b7c");
+      for (let k = 0; k < 5; k++) rect(x - 14 + k * 7, y + 8 + ((t * 40 + k * 7) % 10), 1, 3, "#9fc6e0");
+      if (lit) {
+        pline(x, y + 6, x - 4, y + 13, "#fff1a0", 2);
+        pline(x - 4, y + 13, x + 2, y + 15, "#fff1a0", 2);
+        pline(x + 2, y + 15, x - 2, y + 24, "#fff1a0", 2);
+      }
+    } else if (g.type === "turret") {
+      // cua lính dưới đáy
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1.5, 1.5);
+      crabArt(0.6);
+      ctx.restore();
+      if (g.charge > 0) glow(x, y - 10, 16, "#cfefff", 0.35);
+    } else if (g.type === "jeep") {
+      // cá nóc
+      const puff = g.charge > 0 ? 3 : 0, r = 7 + puff, ink = "#3a3010";
+      oval(x, y, r + 1, r, ink);
+      oval(x, y - 1, r, r - 1, "#e8c84a");
+      oval(x, y + 2, r - 2, r - 4, "#f6ecc0");
+      for (let k = 0; k < 10; k++) {
+        const a = k / 10 * 6.28;
+        rect(x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 1), 1, 1, ink);
+      }
+      for (let k = 0; k < 4; k++) rect(x - 4 + k * 3, y - 3 + (k % 2) * 2, 1, 1, "#8a6a20");
+      poly([[x - r, y], [x - r - 5, y - 3], [x - r - 5, y + 3]], "#d0a838");
+      rect(x + 3, y - 3, 2, 2, "#fff8e0");
+      rect(x + 4, y - 3, 1, 1, "#14202b");
+    }
+  }
+  function gunPos(g) {
+    return g.type === "turret" ? { x: g.x, y: g.y - 16 } : { x: g.x, y: g.y + (g.type === "drone" ? 8 : 2) };
+  }
+  function spawnAnimal(initial = false) {
+    const m = curMap(), k = KIND[m.species[Math.floor(Math.random() * m.species.length)]];
+    const fromLeft = Math.random() < 0.5, home = rnd(60, 336), d = k.id === "cua" ? 1 : rnd(0.04, 0.9);
+    const spd = { ro: 22, tom: 16, chep: 18, loc: 20, cua: 10, muc: 24, thu: 30, ngu: 32, hong: 20, mu: 14, hoi: 28 }[k.id] || 18;
+    animals.push({ id: nextId++, kind: k.id, k, d, spd, x: initial ? home : fromLeft ? -20 : W + 20, y: fishY(d), home, dir: fromLeft ? 1 : -1, phase: Math.random() * 8, air: false, moving: true, wait: 0, taken: false });
+  }
+  function setupGuards() {
+    const list = curMap().enemies, xs = [60, 320, 150, 220];
+    guards = list.map((type, i) => ({ type, x: xs[i % 4], origin: xs[i % 4], y: 200, phase: i * 1.7, shot: rnd(1.5, 3.5), charge: 0 }));
+  }
+  function moveTo(tx, ty, dt) {
+    const sp = flySpeed(), dx = tx - ufo.x, d = Math.abs(dx);
+    const vx = d > 1 ? Math.sign(dx) * Math.min(sp, d * 3) : 0;
+    ufo.vx += (vx - ufo.vx) * Math.min(1, dt * 6);
+    ufo.vy = 0;
+    ufo.x += ufo.vx * dt;
+    ufo.y = BOAT_Y;
+    return d;
+  }
+  function pickTarget() {
+    let best = null, bd = 1e9;
+    for (const c of animals) {
+      if (c.taken || c.x < 10 || c.x > W - 10) continue;
+      const v = c.k.val, d = Math.abs(c.x - ufo.x) + Math.abs(BEAM_Y - ufo.y) * 0.5 - v * 4;
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    return best;
+  }
+  function float(x, y, s, c = "#f0c975", size = 9) {
+    floats.push({ x, y, s, c, size, life: 1.3 });
+  }
+  function burst(x, y, c, n = 14) {
+    for (let i = 0; i < n; i++) parts.push({ x, y, vx: rnd(-40, 40), vy: rnd(-50, 10), life: rnd(0.4, 1), c });
+  }
+  function earn(v, track = true) {
+    S.coins += v;
+    S.earned += v;
+    if (track) rateWin.push([performance.now(), v]);
+  }
+  function update(dt) {
+    t += dt;
+    turbo = Math.max(0, turbo - dt);
+    shieldT = Math.max(0, shieldT - dt);
+    spawnT -= dt;
+    const want = 12;
+    if (spawnT <= 0 && animals.length < want) {
+      spawnAnimal();
+      spawnT = rnd(0.2, 0.6);
+    }
+    for (const c of animals) {
+      if (c.air) continue;
+      c.wait -= dt;
+      const dx = c.home - c.x;
+      if (Math.abs(dx) > 3) {
+        c.moving = true;
+        c.dir = dx > 0 ? 1 : -1;
+        c.x += c.dir * Math.min(Math.abs(dx), c.spd * (c.wait > 0 ? 0.4 : 1) * dt);
+      } else if (c.wait <= 0) {
+        c.moving = false;
+        c.wait = rnd(0.6, 2.6);
+        c.home = Math.max(40, Math.min(342, c.x + rnd(-110, 110)));
+      }
+      c.y = fishY(c.d) + Math.sin(t * 1.6 + c.phase) * (c.kind === "cua" ? 0 : 3);
+    }
+    ufo.beam = false;
+    if (ufo.mode === "seek" && storeFull()) {
+      if (ufo.cargo.length) ufo.mode = "return";
+      else {
+        if (ufo.target) ufo.target.taken = false;
+        ufo.target = null;
+        ufo.mode = "rest";
+        if (!fullWarned) {
+          fullWarned = true;
+          toast(L("Nhà bè đã đầy Ngọc! Ông lão đang nghỉ. Chạm vào nhà bè để thu hoạch."));
+        }
+      }
+    }
+    if (ufo.mode === "rest") {
+      moveTo(SHIP.x + 76 + Math.sin(t * 0.6) * 4, BOAT_Y, dt);
+      if (Math.random() < dt * 0.8) float(ufo.x + 8, ufo.y - 46, "z", "#c5eac8", 7 + Math.random() * 3);
+      if (!storeFull()) ufo.mode = "seek";
+    } else if (ufo.mode === "seek") {
+      if (!ufo.target || !animals.includes(ufo.target)) ufo.target = pickTarget();
+      const c = ufo.target;
+      if (c) {
+        c.taken = true;
+        const d = moveTo(c.x, BEAM_Y, dt);
+        if (Math.abs(ufo.x - c.x) < 7 && Math.abs(ufo.y - BEAM_Y) < 10 && d < 12) {
+          ufo.mode = "beam";
+          haptic("light");
+        }
+      } else moveTo(180 + Math.sin(t * 0.5) * 60, BEAM_Y - 40, dt);
+    } else if (ufo.mode === "beam") {
+      const c = ufo.target;
+      if (!c || !animals.includes(c)) {
+        ufo.mode = "seek";
+        ufo.target = null;
+      } else {
+        ufo.beam = true;
+        c.air = true;
+        c.moving = false;
+        moveTo(c.x, BEAM_Y, dt);
+        c.y -= dt * beamPower() * 1.8 / c.k.mass * (turbo > 0 ? 1.4 : 1);
+        c.x += (ufo.x + (ufo.face || 1) * 29 - c.x) * dt * 2.5;
+        if (Math.random() < 0.4) burst(c.x, c.y + 5, "#d8f4ff", 1);
+        if (c.y < ufo.y + 12) {
+          animals.splice(animals.indexOf(c), 1);
+          ufo.cargo.push(c.k);
+          cargoVal += valueOf(c.k);
+          S.dst.steal++;
+          burst(ufo.x + (ufo.face || 1) * 29, SURF - 2, "#e8fbff", 14);
+          {
+            const pot = Math.max(0.01, Math.round(CONFIG.STEAL_GEM_RATE * Math.sqrt(c.k.val * valMul(S.lv.value)) * curMap().mult * 100) / 100);
+            rateWinG.push([performance.now(), pot]);
+            cargoGem += pot;
+            float(ufo.x, ufo.y - 64, "+1 " + c.k.name, "#c4ee9c", 8);
+          }
+          ufo.target = null;
+          ufo.mode = ufo.cargo.length >= capacity() ? "return" : "seek";
+          refreshHUD();
+        }
+      }
+    } else if (ufo.mode === "return") {
+      const d = moveTo(SHIP.x + 62, BOAT_Y, dt);
+      if (d < 10) {
+        const n = ufo.cargo.length, v = cargoVal;
+        S.storeCoin = (S.storeCoin || 0) + v;
+        S.earned += v;
+        rateWin.push([performance.now(), v]);
+        S.stolen += n;
+        ufo.cargo = [];
+        cargoVal = 0;
+        const g = storeFull() ? 0 : Math.min(gemRoom(), Math.round(cargoGem * 100) / 100);
+        cargoGem = 0;
+        if (g >= 0.01) {
+          S.store = Math.round((S.store + g) * 100) / 100;
+          S.dayGems = Math.round((S.dayGems + g) * 100) / 100;
+          S.minedAll = Math.round(((S.minedAll || 0) + g) * 100) / 100;
+          float(SHIP.x, SHIP.y + 58, "◆", "#9fe3f5", 14);
+          burst(SHIP.x, SHIP.y + 20, "#9fe3f5", 14);
+        } else if (gemRoom() < 0.01 && !capWarned) {
+          capWarned = true;
+          toast(L("Hết hạn mức Ngọc! Chạm thanh hạn mức để xem QC mở thêm."));
+        }
+        burst(SHIP.x, SHIP.y + 30, "#f0c975", 26);
+        float(SHIP.x, SHIP.y + 42, "+" + fmt(v) + L(" coin vào nhà bè"), "#f0c975", 11);
+        notify("success");
+        S.deliveries++;
+        if (S.deliveries % CONFIG.CRATE_EVERY === 0 && !S.crate) {
+          S.crate = true;
+          toast(L("Câu trúng rương báu! Bấm để mở."));
+        }
+        ufo.mode = storeFull() ? "rest" : "seek";
+        if (ufo.mode === "rest" && !fullWarned) {
+          fullWarned = true;
+          toast(L("Nhà bè đã đầy Ngọc! Ông lão đang nghỉ. Chạm vào nhà bè để thu hoạch."));
+        }
+        refreshUI();
+      }
+    }
+    ufo.x = Math.max(22, Math.min(W - 22, ufo.x));
+    ufo.y = BOAT_Y;
+    for (const g of guards) {
+      if (g.type === "drone") {
+        g.x = 180 + Math.sin(t * 0.3 + g.phase) * 130;
+        g.y = Math.max(40, SURF - 110) + Math.sin(t * 0.9 + g.phase) * 6;
+      } else if (g.type === "jeep") {
+        g.x = 180 + Math.sin(t * 0.35 + g.phase) * 150;
+        g.y = SURF + 50 + (G - SURF - 80) * 0.5 * (1 + Math.sin(t * 0.45 + g.phase));
+      } else if (g.type === "farmer") {
+        g.x = g.origin + Math.sin(t * 0.5 + g.phase) * 90;
+        g.y = SURF - 62 + Math.sin(t * 2 + g.phase) * 8;
+      } else {
+        g.x = g.origin;
+        g.y = seabedY(g.origin) - 4;
+      }
+      g.shot -= dt;
+      g.charge = g.shot < 0.5 ? 1 : 0;
+      if (g.shot <= 0) {
+        const p = gunPos(g), a = Math.atan2(ufo.y - p.y, ufo.x - p.x) + rnd(-0.12, 0.12), sp = 120;
+        const spread = g.type === "turret" ? [-0.2, 0, 0.2] : [0];
+        for (const o of spread) bullets.push({ x: p.x, y: p.y, vx: Math.cos(a + o) * sp, vy: Math.sin(a + o) * sp, life: 4 });
+        g.shot = rnd(2.2, 4.2);
+      }
+    }
+    bullets = bullets.filter((b) => {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+      if (Math.hypot(b.x - ufo.x, b.y - ufo.y) < 20) {
+        shieldT = 0.35;
+        burst(b.x, b.y, "#a4e5ef", 6);
+        if (Math.random() < 0.5) float(ufo.x + rnd(-16, 16), ufo.y - 30, "MISS", "#a4e5ef", 7);
+        return false;
+      }
+      return b.life > 0 && b.y > -10 && b.y < H && b.x > -10 && b.x < W + 10;
+    });
+    parts = parts.filter((p) => {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 40 * dt;
+      p.life -= dt;
+      return p.life > 0;
+    });
+    floats = floats.filter((f) => {
+      f.y -= 22 * dt;
+      f.life -= dt;
+      return f.life > 0;
+    });
+  }
+  function render() {
+    ctx.drawImage(backdrop, 0, 0, W, H);
+    for (let i = 0; i < (P.night ? 50 : 0); i++) {
+      const x = hash(i * 3) * W, y = hash(i * 3 + 1) * (SURF - 50);
+      ctx.globalAlpha = Math.max(0, 0.25 + hash(i + 9) * 0.5 + Math.sin(t * 0.8 + i) * 0.18);
+      rect(x, y, 1, 1, i % 5 ? "#dbdfd1" : "#a9c1e4");
+    }
+    ctx.globalAlpha = 1;
+    // ánh sáng lăn tăn dưới đáy + bọt khí
+    for (let i = 0; i < 40; i++) {
+      const x = hash(i + 70) * W + Math.sin(t * 0.7 + i) * 5;
+      ctx.globalAlpha = 0.1 + 0.12 * Math.max(0, Math.sin(t * 1.5 + i * 1.7));
+      rect(x, seabedY(x) - 1 + (i % 3), 3 + (i % 3), 1, "#dcfff4");
+    }
+    for (let i = 0; i < 16; i++) {
+      const span = G - SURF - 10, by = G - 6 - ((t * (12 + hash(i) * 14) + hash(i + 1) * 500) % span), bx = hash(i + 300) * W + Math.sin(t * 2 + i) * 2;
+      ctx.globalAlpha = 0.45;
+      rect(bx, by, 2, 2, "#cfefff");
+      rect(bx, by, 1, 1, "#ffffff");
+    }
+    ctx.globalAlpha = 1;
+    nhaBe(SHIP.x, SURF);
+    for (const g of guards) if (g.type === "turret" || g.type === "jeep") drawGuard(g);
+    for (const c of animals) if (!c.air) drawAnimal(c);
+    for (const c of animals) if (c.air) drawAnimal(c);
+    // lớp nước trong suốt phủ nhẹ lên cá
+    ctx.globalAlpha = 0.09;
+    rect(0, SURF + 2, W, H - SURF, P.water[2]);
+    ctx.globalAlpha = 0.6;
+    rect(0, SURF, W, 1, "#e6fff7");
+    ctx.globalAlpha = 0.25;
+    rect(0, SURF + 1, W, 2, "#bfeee6");
+    for (let i = 0; i < 28; i++) {
+      const x = (i * 13 + t * 10) % (W + 20) - 10, y = SURF + 3 + (i * 7) % 5 * 3 + Math.round(Math.sin(t * 2 + i));
+      ctx.globalAlpha = 0.16;
+      rect(x, y, 5 + i % 3 * 3, 1, "#e8fff8");
+    }
+    for (let x = 0; x < W; x += 2) {
+      ctx.globalAlpha = 0.35;
+      rect(x, SURF - 1 + Math.round(Math.sin(x * 0.12 + t * 2.4) * 0.8), 2, 1, "#9fd8d0");
+    }
+    ctx.globalAlpha = 1;
+    // nhà bè: thông tin kho
+    {
+      const s = SURF, iy = Math.max(48, s - 124);
+      text(L("NHÀ BÈ"), SHIP.x + 1, iy + 1, "#0b1424", 7, true);
+      text(L("NHÀ BÈ"), SHIP.x, iy, "#fff3dc", 7, true);
+      const f = 1 - storeLeft() / storeMs();
+      rect(SHIP.x - 26, iy + 4, 52, 5, "#0b1424");
+      rect(SHIP.x - 25, iy + 5, 50 * Math.min(1, f), 3, f >= 1 ? "#ffb18a" : "#9fe3f5");
+      text("◆ " + fmtG(S.store), SHIP.x + 1, iy + 19, "#0b1424", 8, true);
+      text("◆ " + fmtG(S.store), SHIP.x, iy + 18, "#9fe3f5", 8, true);
+      text("● " + fmt(Math.floor(S.storeCoin || 0)), SHIP.x + 1, iy + 29, "#0b1424", 8, true);
+      text("● " + fmt(Math.floor(S.storeCoin || 0)), SHIP.x, iy + 28, "#f0c975", 8, true);
+      if (f < 1 && gemRoom() < 0.01 && Math.sin(t * 3) > 0) text(L("HẾT HẠN MỨC · XEM QC"), SHIP.x + 8, iy - 10, "#ffb18a", 7, true);
+      if (f >= 1) {
+        glow(SHIP.x, s - 30, 60, "#ffb18a", 0.12 + 0.08 * Math.sin(t * 5));
+        if (Math.sin(t * 5) > 0) text(L("ĐẦY · CHẠM ĐỂ THU"), SHIP.x + 8, iy - 10, "#ffb18a", 7, true);
+      }
+    }
+    // sóng sau đuôi thuyền
+    if (Math.abs(ufo.vx) > 15) {
+      const s = Math.sign(ufo.vx);
+      for (let i = 0; i < 5; i++) {
+        ctx.globalAlpha = 0.4 * (1 - i / 5);
+        rect(ufo.x - s * (34 + i * 7) - 3, SURF - 1 - (i % 2), 6 - i, 1, "#ffffff");
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (Math.abs(ufo.vx) > 8 && !ufo.beam) ufo.face = Math.sign(ufo.vx);
+    const tip = boatArt(ufo.x, ufo.y, ufo.face || 1, ufo.beam);
+    lineArt(tip);
+    for (const g of guards) if (g.type === "farmer" || g.type === "drone") drawGuard(g);
+    for (let i = 0; i < capacity(); i++) {
+      const filled = i < ufo.cargo.length, x = ufo.x - (capacity() - 1) * 4 + i * 8;
+      rect(x - 3, ufo.y - 56, 6, 4, "#0b1424");
+      rect(x - 2, ufo.y - 55, 4, 2, filled ? "#f0c975" : "#2b4a52");
+    }
+    if (shieldT > 0) {
+      ctx.globalAlpha = shieldT * 2;
+      for (let a = 0; a < 6.28; a += 0.06) rect(ufo.x + Math.cos(a) * 38, ufo.y - 16 + Math.sin(a) * 28, 1, 1, "#9ee6e4");
+      ctx.globalAlpha = 1;
+    }
+    if (turbo > 0) glow(ufo.x, ufo.y - 10, 34, "#f0c975", 0.18);
+    for (const b of bullets) {
+      glow(b.x, b.y, 7, "#cfefff", 0.25);
+      rect(b.x - 2, b.y - 1, 4, 3, "#e8f4f8");
+      rect(b.x - 1, b.y - 1, 2, 2, "#ffffff");
+    }
+    for (const p of parts) {
+      ctx.globalAlpha = Math.min(1, p.life * 2);
+      rect(p.x, p.y, 2, 2, p.c);
+    }
+    ctx.globalAlpha = 1;
+    for (const f of floats) {
+      ctx.globalAlpha = Math.min(1, f.life * 1.5);
+      text(f.s, f.x + 1, f.y + 1, "#0b1424", f.size, true);
+      text(f.s, f.x, f.y, f.c, f.size, true);
+    }
+    ctx.globalAlpha = 1;
+    if (BIOME === 2) {
+      for (let i = 0; i < 40; i++) {
+        const x = (hash(i) * W + t * (9 + hash(i + 3) * 14)) % W, y = (hash(i + 1) * SURF + t * (6 + hash(i + 4) * 10)) % SURF;
+        ctx.globalAlpha = 0.3 + hash(i) * 0.4;
+        rect(x, y, i % 5 ? 1 : 2, 1, "#d1e8e2");
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (boosted()) {
+      ctx.globalAlpha = 0.06 + 0.03 * Math.sin(t * 4);
+      rect(0, 0, W, H, "#f0c975");
+      ctx.globalAlpha = 1;
+    }
+  }
+  function toast(s) {
+    const el = $("#toast");
+    el.textContent = s;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+  function currentRate() {
+    const now = performance.now();
+    rateWin = rateWin.filter((r2) => now - r2[0] < 9e4);
+    if (!rateWin.length) return S.rate || 0;
+    const span = Math.max(2e4, now - rateWin[0][0]);
+    const r = rateWin.reduce((a, b) => a + b[1], 0) / (span / 1e3);
+    return boosted() ? r / 2 : r;
+  }
+  function buildUps() {
+    const box = $("#ups");
+    box.innerHTML = "";
+    for (const k in UPS) {
+      const u = UPS[k], b = document.createElement("button");
+      b.className = "up";
+      b.id = "up-" + k;
+      b.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true">'.concat(u.icon, "</svg><b>").concat(u.name, '<i></i></b><span><svg viewBox="0 0 12 12" style="width:13px;height:13px;grid-row:auto" aria-hidden="true"><path d="M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2Z" fill="#f0c975"/></svg><span class="c"></span><em></em></span><span class="qc" hidden>XEM QC</span>');
+      b.onclick = () => buy(k);
+      box.appendChild(b);
+    }
+  }
+  const needAd = (k) => S.lv[k] % 2 === 1;
+  const adsFor = (k) => CONFIG.AD_LEVEL_ADS + Math.floor(S.lv[k] / CONFIG.AD_LEVEL_STEP);
+  const adDone = (k) => S.adProg && S.adProg[k] || 0;
+  async function buy(k) {
+    if (adBusy) return;
+    if (needAd(k)) {
+      if (!await showAd()) return;
+      S.adProg = S.adProg || {};
+      S.adProg[k] = adDone(k) + 1;
+      const need = adsFor(k);
+      if (S.adProg[k] < need) {
+        toast(L("Đã xem ") + S.adProg[k] + "/" + need + L(" quảng cáo. Xem thêm ") + (need - S.adProg[k]) + L(" để lên ") + UPS[k].name + " Lv" + (S.lv[k] + 1) + ".");
+        save();
+        refreshUI();
+        return;
+      }
+      S.adProg[k] = 0;
+    } else {
+      const c = cost(k);
+      if (S.coins < c) return;
+      S.coins -= c;
+    }
+    S.lv[k] += 1;
+    rollDay();
+    S.dst.ups += 1;
+    haptic("medium");
+    burst(ufo.x, ufo.y - 20, "#c4ee9c", 16);
+    float(ufo.x, ufo.y - 66, UPS[k].name + " Lv" + S.lv[k], "#c4ee9c", 9);
+    save();
+    refreshUI();
+  }
+  function refreshQuota() {
+    const r = gemRoom(), g = Math.round(gemPerAd() * gemMul() * 100) / 100, e = r < 0.01;
+    $("#quotaBar").classList.toggle("empty", e);
+    $("#quotaFill").style.width = (e ? 0 : Math.max(6, Math.min(100, r / Math.max(g, r) * 100))) + "%";
+    $("#quotaTxt").textContent = e ? L("Hết hạn mức") : "◆ " + fmtG(r) + L(" còn đào");
+    $("#quotaAd").textContent = "📺 +" + fmtG(g);
+  }
+  function refreshHUD() {
+    refreshQuota();
+    $("#coins").textContent = fmt(S.coins);
+    $("#gems").textContent = S.gems < 1e3 ? fmtG(S.gems) : fmt(S.gems);
+    $("#stolen").textContent = fmt(S.stolen);
+    if ($("#shop").classList.contains("open")) refreshShop();
+  }
+  function currentGemRate() {
+    const now = performance.now();
+    rateWinG = rateWinG.filter((r) => now - r[0] < 9e4);
+    if (rateWinG.length < 2) return S.gemRate || 0;
+    const span = Math.max(2e4, now - rateWinG[0][0]);
+    return rateWinG.reduce((a, b) => a + b[1], 0) / (span / 1e3);
+  }
+  function refreshUI() {
+    refreshHUD();
+    S.rate = currentRate();
+    S.gemRate = currentGemRate();
+    $("#rate").textContent = "+" + (S.rate < 10 ? S.rate.toFixed(1) : fmt(S.rate)) + L(" / giây") + (boosted() ? " · x2" : "");
+    for (const k in UPS) {
+      const b = $("#up-" + k), ad = needAd(k), c = cost(k), poor = !ad && S.coins < c;
+      b.disabled = adBusy || poor;
+      b.classList.toggle("ok", !poor);
+      b.classList.toggle("adlv", ad);
+      b.querySelector(".qc").hidden = !ad;
+      b.querySelector(".qc").textContent = L("QC ") + adDone(k) + "/" + adsFor(k) + " → Lv" + (S.lv[k] + 1);
+      b.querySelector("i").textContent = "Lv" + S.lv[k];
+      b.querySelector(".c").textContent = ad ? L("Miễn phí") : fmt(c);
+      b.querySelector("em").textContent = upEffect(k);
+    }
+    const left = Math.max(0, (S.boostUntil - NOW()) / 1e3);
+    $("#boostTag").hidden = left <= 0;
+    $("#boostTag").textContent = "X2 COIN · " + mmss(left);
+    $("#boostSub").textContent = left > 0 ? L("Còn ") + mmss(left) : L("QC · +3 phút");
+    $("#adBoost").disabled = adBusy || left > CONFIG.BOOST_MAX - CONFIG.BOOST_SECONDS;
+    const sl = Math.max(0, (S.superUntil - NOW()) / 1e3), scd = Math.max(0, CONFIG.SUPER_COOLDOWN - (NOW() - S.superUntil + CONFIG.SUPER_SECONDS * 1e3) / 1e3);
+    $("#superSub").textContent = sl > 0 ? L("Còn ") + mmss(sl) : scd > 0 ? L("Chờ ") + mmss(scd) : L("QC · 3 phút");
+    $("#adSuper").disabled = adBusy || sl > 0 || scd > 0;
+    $("#crateBtn").hidden = !S.crate;
+    if ($("#wallet").classList.contains("open")) refreshWallet();
+    const cd = Math.max(0, CONFIG.BAG_COOLDOWN - (NOW() - S.bagAt) / 1e3);
+    $("#adBag").disabled = adBusy || cd > 0;
+    $("#bagSub").textContent = cd > 0 ? L("Chờ ") + mmss(cd) : L("QC · +") + fmt(bagReward());
+  }
+  $("#adBoost").onclick = async () => {
+    if (await showAd()) {
+      S.boostUntil = Math.max(NOW(), S.boostUntil) + CONFIG.BOOST_SECONDS * 1e3;
+      notify("success");
+      toast(L("X2 coin đã bật!"));
+      save();
+      refreshUI();
+    }
+  };
+  $("#adSuper").onclick = async () => {
+    if (await showAd()) {
+      S.superUntil = NOW() + CONFIG.SUPER_SECONDS * 1e3;
+      notify("success");
+      toast(L("Siêu tốc! Chèo và kéo cần nhanh gấp đôi trong 3 phút."));
+      save();
+      refreshUI();
+    }
+  };
+  $("#adBag").onclick = async () => {
+    const r = bagReward();
+    if (await showAd()) {
+      earn(r, false);
+      S.bagAt = NOW();
+      notify("success");
+      float(180, 240, "+" + fmt(r) + " coin", "#f0c975", 14);
+      burst(180, 240, "#f0c975", 30);
+      save();
+      refreshUI();
+    }
+  };
+  $("#stage").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", (e) => {
+    if (e.target !== canvas) return;
+    const pt = e.touches && e.touches[0] ? e.touches[0] : e;
+    const r = canvas.getBoundingClientRect(), sc = Math.max(r.width / W, r.height / H), ox = (r.width - W * sc) / 2, oy = (r.height - H * sc) / 2, x = (pt.clientX - r.left - ox) / sc, y = (pt.clientY - r.top - oy) / sc;
+    if (Math.abs(x - SHIP.x) < 52 && y > SURF - 136 && y < SURF + 62) {
+      openShip();
+      return;
+    }
+    turbo = 30;
+    haptic("soft");
+  });
+  const crateAmt = () => Math.max(50, Math.round((S.rate || 0.5) * 60));
+  $("#crateBtn").onclick = (e) => {
+    e.stopPropagation();
+    if (!S.crate) return;
+    $("#crAmt").textContent = "+" + fmt(crateAmt()) + " coin";
+    $("#crAd").textContent = L("XEM QC · NHẬN ") + fmt(crateAmt() * 2);
+    $("#crate").classList.add("open");
+  };
+  function closeCrate(m) {
+    const v = crateAmt() * m;
+    S.crate = false;
+    earn(v, false);
+    float(180, G - 120, "+" + fmt(v) + " coin", "#f0c975", 13);
+    $("#crate").classList.remove("open");
+    save();
+    refreshUI();
+  }
+  $("#crTake").onclick = () => closeCrate(1);
+  $("#crAd").onclick = async () => {
+    $("#crate").classList.remove("open");
+    closeCrate(await showAd() ? 2 : 1);
+  };
+  let dyAmt = 0;
+  function checkDaily() {
+    const d = today();
+    if (S.lastDay === d) return;
+    const y = new Date(NOW());
+    y.setDate(y.getDate() - 1);
+    const yd = y.getFullYear() + "-" + (y.getMonth() + 1) + "-" + y.getDate();
+    S.streak = S.lastDay === yd ? Math.min(7, S.streak + 1) : 1;
+    S.lastDay = d;
+    dyAmt = Math.round(Math.max(100, (S.rate || 0.5) * 300) * (1 + 0.25 * (S.streak - 1)));
+    $("#dyStreak").textContent = S.streak;
+    $("#dyAmt").textContent = "+" + fmt(dyAmt) + " coin";
+    $("#daily").classList.add("open");
+    save();
+  }
+  function closeDaily(m) {
+    earn(dyAmt * m, false);
+    $("#daily").classList.remove("open");
+    save();
+    refreshUI();
+  }
+  $("#dyTake").onclick = () => closeDaily(1);
+  $("#dyAd").onclick = async () => {
+    $("#daily").classList.remove("open");
+    closeDaily(await showAd() ? 2 : 1);
+  };
+  async function loadHist() {
+    const el = $("#wdHist");
+    if (!API()) {
+      el.innerHTML = "";
+      return;
+    }
+    try {
+      const j = await api("history");
+      if (!j || !j.ok) return;
+      el.innerHTML = "";
+      if (!j.items.length) return;
+      const h = document.createElement("div");
+      h.style.cssText = "font-weight:800;font-size:13px;color:#9fe3f5;margin-bottom:4px";
+      h.textContent = L("Lịch sử rút");
+      el.append(h);
+      for (const w of j.items) {
+        const r = document.createElement("div");
+        r.style.cssText = "display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:6px 0;border-top:1px solid #7fd6f022";
+        const d = new Date(w.at);
+        const a = document.createElement("span");
+        a.textContent = d.getDate() + "/" + (d.getMonth() + 1) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + " · " + Number(w.ton).toFixed(4) + " Gram";
+        const st = document.createElement("b");
+        st.textContent = w.status === "paid" ? L("✅ Đã trả") : w.status === "rejected" ? L("↩️ Đã hoàn Ngọc") : L("⏳ Chờ duyệt");
+        st.style.color = w.status === "paid" ? "#9be08a" : w.status === "rejected" ? "#ffb18a" : "#f0c975";
+        r.append(a, st);
+        el.append(r);
+      }
+    } catch (e) {
+    }
+  }
+  function refreshWallet() {
+    rollDay();
+    const min = CONFIG.MIN_WITHDRAW_GEMS;
+    $("#walGems").textContent = fmtG(S.gems);
+    $("#walMin").textContent = fmtG(Math.min(S.gems, min)) + " / " + min.toLocaleString(LOC);
+    $("#walBar").style.width = Math.min(100, S.gems / min * 100) + "%";
+    const sr = swapRate();
+    $("#swRate").textContent = L("1 Ngọc = ") + fmt(sr) + " coin";
+    $("#sw50").disabled = S.gems < 1;
+    $("#sw500").disabled = S.gems < 10;
+    $("#swAll").disabled = S.gems < 1;
+    $("#tonAmt").textContent = L("Tối thiểu ") + min.toLocaleString(LOC);
+    $("#wdFeePct").textContent = Math.round(CONFIG.WITHDRAW_FEE * 100) + "% + " + CONFIG.WITHDRAW_FEE_FIXED + L(" Ngọc");
+    wdCalc();
+  }
+  function wdCalc() {
+    const min = CONFIG.MIN_WITHDRAW_GEMS, n = Math.floor(Number($("#wdAmt").value) || 0), fee = n > 0 ? Math.ceil(n * CONFIG.WITHDRAW_FEE) + CONFIG.WITHDRAW_FEE_FIXED : 0, net = n - fee, ok = n >= min && n <= Math.floor(S.gems);
+    $("#wdFee").textContent = fee.toLocaleString(LOC) + L(" Ngọc");
+    $("#wdNet").textContent = toTon(Math.max(0, net)).toFixed(4) + " Gram";
+    $("#tonSend").disabled = !ok;
+    $("#tonSend").textContent = S.gems < min ? L("CẦN ") + min.toLocaleString(LOC) + L(" NGỌC ĐỂ RÚT") : n < min ? L("NHẬP TỐI THIỂU ") + min.toLocaleString(LOC) + L(" NGỌC") : n > S.gems ? L("VƯỢT SỐ DƯ") : L("RÚT ") + n.toLocaleString(LOC) + L(" NGỌC → ") + toTon(net).toFixed(4) + " GRAM";
+    return { n, fee, net, ok };
+  }
+  $("#wdAmt").addEventListener("input", wdCalc);
+  $("#wdMax").onclick = () => {
+    $("#wdAmt").value = Math.floor(S.gems);
+    wdCalc();
+  };
+  async function swapGems(n) {
+    n = Math.min(Math.floor(n), Math.floor(S.gems));
+    if (n < 1) return;
+    const c = n * swapRate();
+    if (API()) {
+      try {
+        const j = await api("swap", { amount: n });
+        if (!j.ok) {
+          toast(L(j.message) || L("Không đổi được."));
+          return;
+        }
+        applySrv(j);
+      } catch (e) {
+        toast(L("Không kết nối được máy chủ."));
+        return;
+      }
+    } else S.gems = Math.round((S.gems - n) * 100) / 100;
+    S.swapped += n;
+    earn(c, false);
+    haptic("medium");
+    toast(L("Đã đổi ") + n + L(" Ngọc → ") + fmt(c) + " coin");
+    save();
+    refreshWallet();
+    refreshUI();
+  }
+  $("#sw50").onclick = () => swapGems(1);
+  $("#sw500").onclick = () => swapGems(10);
+  $("#swAll").onclick = () => swapGems(S.gems);
+  $("#naOk").onclick = () => $("#noAd").classList.remove("open");
+  $("#quotaBar").onclick = () => openShip();
+  async function addQuota() {
+    if (adBusy || harvesting) return;
+    await showAd();
+    refreshQuota();
+    refreshShip();
+  }
+  $("#quotaAd").onclick = (ev) => {
+    ev.stopPropagation();
+    addQuota();
+  };
+  $("#shipAd").onclick = addQuota;
+  $("#gemBtn").onclick = () => {
+    if (!$("#tonAddr").value) $("#tonAddr").value = S.tonAddr || "";
+    $("#tonErr").textContent = "";
+    refreshWallet();
+    $("#wallet").classList.add("open");
+    loadHist();
+  };
+  $("#walClose").onclick = () => $("#wallet").classList.remove("open");
+  const TON_RE = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$|^-?[01]:[0-9a-fA-F]{64}$/;
+  $("#tonSend").onclick = async () => {
+    const addr = $("#tonAddr").value.trim(), memo = $("#tonMemo").value.trim().slice(0, 120), { n, fee, net, ok } = wdCalc();
+    if (!ok) {
+      $("#tonErr").textContent = n < CONFIG.MIN_WITHDRAW_GEMS ? L("Rút tối thiểu ") + CONFIG.MIN_WITHDRAW_GEMS.toLocaleString(LOC) + L(" Ngọc.") : L("Số Ngọc vượt quá số dư.");
+      return;
+    }
+    if (!TON_RE.test(addr)) {
+      $("#tonErr").textContent = L("Địa chỉ ví TON không hợp lệ.");
+      return;
+    }
+    S.tonAddr = addr;
+    save();
+    if (!API()) {
+      $("#tonErr").textContent = inTG ? L("Chưa kết nối máy chủ rút thưởng. Ngọc của bạn vẫn giữ nguyên.") : L("Hãy mở game trong Telegram để rút.");
+      return;
+    }
+    $("#tonSend").disabled = true;
+    try {
+      const j = await api("withdraw", { address: addr, memo, gems: n });
+      if (j.ok) {
+        applySrv(j);
+        $("#wdAmt").value = "";
+        $("#tonMemo").value = "";
+        refreshWallet();
+        notify("success");
+        loadHist();
+        toast(L("Đã gửi yêu cầu rút ") + toTon(net).toFixed(4) + L(" Gram (phí ") + fee.toLocaleString(LOC) + L(" Ngọc)."));
+      } else $("#tonErr").textContent = L(j.message) || L("Máy chủ từ chối yêu cầu rút.");
+    } catch (e) {
+      $("#tonErr").textContent = L("Không kết nối được máy chủ rút thưởng.");
+    } finally {
+      $("#tonSend").disabled = false;
+    }
+  };
+  let pendingOff = 0, pendingGem = 0;
+  const dur = (sec) => {
+    const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+    return h ? h + L(" giờ") + (m ? " " + m + L(" phút") : "") : m + L(" phút");
+  };
+  function offerOffline(sec) {
+    if (sec < 60 || !S.rate && !S.gemRate) return;
+    const storeSec = Math.max(0, (storeMs() - (NOW() - sec * 1e3 - S.harvestAt)) / 1e3), s = Math.min(sec, CONFIG.OFFLINE_CAP, storeSec), amt = Math.floor(s * S.rate * CONFIG.OFFLINE_RATE);
+    pendingGem = Math.floor(sec * (S.gemRate || 0) * 100) / 100;
+    if (amt < 1 && pendingGem < 0.01) return;
+    pendingOff = amt;
+    $("#offTitle").textContent = L("Bạn vắng mặt ") + dur(sec) + "!";
+    $("#offCopy").textContent = L("Trong lúc bạn offline, ông lão vẫn tự câu cá") + (sec > CONFIG.OFFLINE_CAP ? L(" (coin tối đa ") + dur(CONFIG.OFFLINE_CAP) + ")" : "") + L(". Ngọc được đào liên tục tới khi hết hạn mức.");
+    const room = gemRoom(), g = Math.min(room, pendingGem);
+    $("#offAmount").innerHTML = "";
+    const c = document.createElement("div");
+    c.textContent = "+" + fmt(amt) + " coin";
+    const gd = document.createElement("div");
+    gd.style.cssText = "color:#9fe3f5;font-size:24px";
+    gd.textContent = "+" + fmtG(g) + L(" Ngọc vào nhà bè");
+    $("#offAmount").append(c, gd);
+    {
+      const n = document.createElement("div");
+      n.style.cssText = "font-size:12px;color:#b8cbbd;font-weight:500;margin-top:4px";
+      n.textContent = pendingGem > room + 0.01 ? L("Đã đào hết hạn mức Ngọc. Xem quảng cáo để mở thêm.") : storeSec < Math.min(sec, CONFIG.OFFLINE_CAP) ? L("Nhà bè đầy giữa chừng nên ông lão đã nghỉ. Nhớ thu hoạch thường xuyên!") : L("Chạm vào nhà bè để thu hoạch Ngọc về ví.");
+      $("#offAmount").append(n);
+    }
+    $("#offAd").textContent = L("XEM QC · NHẬN X3 COIN");
+    $("#offline").classList.add("open");
+  }
+  function closeOff(mult) {
+    earn(pendingOff * mult, false);
+    const g = Math.min(gemRoom(), pendingGem);
+    if (g >= 0.01) {
+      S.store = Math.round((S.store + g) * 100) / 100;
+      S.dayGems = Math.round((S.dayGems + g) * 100) / 100;
+      S.minedAll = Math.round(((S.minedAll || 0) + g) * 100) / 100;
+    }
+    pendingOff = 0;
+    pendingGem = 0;
+    $("#offline").classList.remove("open");
+    save();
+    refreshUI();
+    setTimeout(checkDaily, 400);
+  }
+  $("#offTake").onclick = () => closeOff(1);
+  $("#offAd").onclick = async () => {
+    $("#offline").classList.remove("open");
+    const ok = await showAd();
+    closeOff(ok ? 3 : 1);
+  };
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      hiddenAt = NOW();
+      save(true);
+    } else {
+      last = performance.now();
+      if (hiddenAt && !pendingOff) {
+        const a = (NOW() - hiddenAt) / 1e3;
+        if (API()) syncState().catch(() => {
+        }).then(() => offerOffline(a));
+        else offerOffline(a);
+      }
+      hiddenAt = 0;
+    }
+  });
+  window.addEventListener("pagehide", () => save(true));
+  function updateMapBtn() {
+    const m = curMap();
+    $("#mapName").textContent = m.name;
+    $("#mapLabel").innerHTML = "";
+    const a = document.createElement("span");
+    a.textContent = m.name;
+    const e = document.createElement("em");
+    e.textContent = L("coin x") + m.mult + L(" · Ngọc x") + gemMul(m);
+    $("#mapLabel").append(a, e);
+  }
+  let thumbsDone = false;
+  function buildShop() {
+    const list = $("#maplist");
+    list.innerHTML = "";
+    for (const m of MAPS) {
+      const card = document.createElement("div");
+      card.className = "mcard";
+      card.id = "map-" + m.id;
+      const cv = document.createElement("canvas");
+      cv.width = 92;
+      cv.height = 62;
+      card.appendChild(cv);
+      const h = document.createElement("h3");
+      h.textContent = m.name;
+      const sp = document.createElement("div");
+      sp.className = "sp";
+      sp.textContent = m.species.map((id) => KIND[id].name).join(" · ");
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const mult = document.createElement("span");
+      mult.className = "mult";
+      mult.textContent = L("coin x") + m.mult + L("\n◆ Ngọc x") + gemMul(m);
+      const acts = document.createElement("div");
+      acts.className = "acts";
+      const b = document.createElement("button");
+      b.className = "main";
+      b.onclick = () => mapAction(m);
+      acts.append(b);
+      meta.append(mult, acts);
+      card.append(h, sp, meta);
+      list.appendChild(card);
+    }
+  }
+  function drawThumbs() {
+    if (thumbsDone) return;
+    thumbsDone = true;
+    MAPS.forEach((m, i) => setTimeout(() => {
+      const big = paintScene(m, 400), c = $("#map-" + m.id + " canvas").getContext("2d");
+      c.imageSmoothingEnabled = false;
+      c.imageSmoothingEnabled = true;
+      c.drawImage(big, 20 * SC, 64 * SC, 276 * SC, 186 * SC, 0, 0, 92, 62);
+      const sv = { ctx, P, BIOME };
+      ctx = c;
+      P = PALS[m.pal];
+      BIOME = m.biome;
+      ctx.save();
+      ctx.translate(46, 40);
+      ctx.scale(0.42, 0.42);
+      const k = KIND[m.species[0]];
+      drawAnimal({ kind: k.id, k, x: 0, y: 0, dir: 1, phase: 0, air: false, moving: false });
+      ctx.restore();
+      ctx = sv.ctx;
+      P = sv.P;
+      BIOME = sv.BIOME;
+    }, i * 30));
+  }
+  function refreshShop() {
+    $("#shopCoins").textContent = fmt(S.coins) + " coin";
+    for (const m of MAPS) {
+      const card = $("#map-" + m.id), b = card.querySelector(".main"), own = S.maps.includes(m.id), here = S.map === m.id;
+      card.classList.toggle("here", here);
+      b.className = here ? "cur" : own ? "go" : "buy";
+      b.textContent = here ? L("ĐANG Ở") : own ? L("ĐẾN MAP") : fmt(m.price) + " coin";
+      b.disabled = here || !own && S.coins < m.price;
+      b.classList.add("main");
+    }
+  }
+  function openShop() {
+    $("#shop").classList.add("open");
+    refreshShop();
+    drawThumbs();
+    const cur = $("#map-" + S.map);
+    cur == null ? void 0 : cur.scrollIntoView({ block: "nearest" });
+  }
+  function mapAction(m) {
+    if (S.map === m.id) return;
+    if (!S.maps.includes(m.id)) {
+      if (S.coins < m.price) return;
+      S.coins -= m.price;
+      S.maps.push(m.id);
+      notify("success");
+      toast(L("Đã mua ") + m.name + "!");
+    }
+    goMap(m.id);
+  }
+  function enterMap() {
+    const m = curMap();
+    animals = [];
+    bullets = [];
+    ufo.target = null;
+    if (ufo.mode === "beam") ufo.mode = "seek";
+    buildBackdrop();
+    setupGuards();
+    for (let i = 0; i < 5; i++) spawnAnimal(true);
+    rateWin = [];
+    updateMapBtn();
+    save();
+    refreshUI();
+    haptic("medium");
+    float(180, G - 170, m.name, "#c4ee9c", 11);
+  }
+  function goMap(id) {
+    S.map = id;
+    interstitial();
+    const m = curMap();
+    animals = [];
+    bullets = [];
+    ufo.target = null;
+    if (ufo.mode === "beam") ufo.mode = "seek";
+    buildBackdrop();
+    setupGuards();
+    for (let i = 0; i < 5; i++) spawnAnimal(true);
+    rateWin = [];
+    updateMapBtn();
+    save();
+    refreshUI();
+    $("#shop").classList.remove("open");
+    haptic("medium");
+    float(180, G - 170, m.name, "#c4ee9c", 11);
+  }
+  $("#mapBtn").onclick = openShop;
+  $("#shopClose").onclick = () => $("#shop").classList.remove("open");
+  $("#shop").addEventListener("click", (e) => {
+    if (e.target.id === "shop") $("#shop").classList.remove("open");
+  });
+  buildShop();
+  function refreshShip() {
+    const left = storeLeft(), f = 1 - left / storeMs(), pct = Math.min(100, f * 100);
+    if ($("#ship").classList.contains("open")) {
+      $("#shipStore").textContent = fmtG(S.store);
+      $("#shipCap").textContent = dur(storeMin(S.lv.cargo) * 60);
+      $("#shipBar").style.width = pct + "%";
+      $("#shipLeftL").textContent = left <= 0 ? L("Trạng thái") : L("Đầy sau");
+      $("#shipLeft").textContent = left <= 0 ? L("ĐẦY · ông lão đang nghỉ") : dur(left / 1e3);
+      $("#harvest").disabled = S.store < 0.01 && (S.storeCoin || 0) < 1 && left > 0;
+      const room = gemRoom();
+      $("#shipQuotaNote").hidden = room >= 0.01;
+      $("#shipCoin").textContent = fmt(Math.floor(S.storeCoin || 0));
+      $("#shipAdN").textContent = fmtG(gemPerAd() * gemMul());
+    }
+  }
+  let harvesting = false;
+  async function harvest() {
+    let g = S.store;
+    if (harvesting || g < 0.01 && (S.storeCoin || 0) < 1 && !storeFull()) return;
+    let sent = g, sentLeft = 0;
+    if (API() && g >= 0.01) {
+      harvesting = true;
+      $("#harvest").disabled = true;
+      try {
+        const j = await api("harvest", { amount: g, map: S.map });
+        if (!j.ok) {
+          toast(L(j.message) || L("Không thu hoạch được, thử lại sau."));
+          return;
+        }
+        applySrv(j);
+        g = j.credited;
+        sentLeft = Math.max(0, Math.round((sent - g) * 100) / 100);
+      } catch (e) {
+        toast(L("Không kết nối được máy chủ, thử lại sau."));
+        return;
+      } finally {
+        harvesting = false;
+        $("#harvest").disabled = false;
+      }
+    } else S.gems = Math.round((S.gems + g) * 100) / 100;
+    S.gemsTotal += g;
+    S.store = Math.min(sentLeft, Math.round((srvQuota + adPending * gemPerAd()) * gemMul() * 100) / 100);
+    const hc = Math.floor(S.storeCoin || 0);
+    S.coins += hc;
+    S.storeCoin = 0;
+    if (hc >= 1) float(SHIP.x, SHIP.y + 66, "+" + fmt(hc) + L(" coin vào ví"), "#f0c975", 12);
+    S.harvestAt = NOW();
+    fullWarned = false;
+    notify("success");
+    haptic("heavy");
+    burst(SHIP.x, SHIP.y + 20, "#9fe3f5", 40);
+    float(SHIP.x, SHIP.y + 50, "+" + fmtG(g) + L(" Ngọc vào ví"), "#9fe3f5", 12);
+    toast(hc >= 1 || g >= 0.01 ? L("Đã thu hoạch ") + [hc >= 1 ? fmt(hc) + " coin" : "", g >= 0.01 ? fmtG(g) + L(" Ngọc") : ""].filter(Boolean).join(" + ") + L(" vào ví!") : L("Đã dọn kho. Ông lão tiếp tục câu."));
+    if (ufo.mode === "rest") ufo.mode = "seek";
+    save(true);
+    refreshShip();
+    refreshUI();
+    $("#ship").classList.remove("open");
+  }
+  $("#shipA11y").onclick = () => openShip();
+  function openShip() {
+    $("#ship").classList.add("open");
+    refreshShip();
+    haptic("light");
+  }
+  $("#shipClose").onclick = () => $("#ship").classList.remove("open");
+  $("#harvest").onclick = harvest;
+  const taskReward = (sec) => Math.max(50, Math.round((S.rate || 0.3) * sec));
+  const DAILY = [
+    { id: "d_ads3", name: L("Xem 3 quảng cáo"), stat: "ads", goal: 3, sec: 180, go: "ad" },
+    { id: "d_ads10", name: L("Xem 10 quảng cáo"), stat: "ads", goal: 10, sec: 480, go: "ad" },
+    { id: "d_ads25", name: L("Xem 25 quảng cáo"), stat: "ads", goal: 25, sec: 1200, go: "ad" },
+    { id: "d_steal50", name: L("Câu 50 con cá"), stat: "steal", goal: 50, sec: 120 },
+    { id: "d_steal300", name: L("Câu 300 con cá"), stat: "steal", goal: 300, sec: 420 },
+    { id: "d_up5", name: L("Nâng cấp 5 lần"), stat: "ups", goal: 5, sec: 150 },
+    { id: "d_share", name: L("Chia sẻ game cho bạn bè"), stat: "share", goal: 1, sec: 120, go: "share" }
+  ];
+  const ACH = [];
+  for (const [k, u] of Object.entries(UPS)) for (const lv of [10, 25, 50, 100, 200, 400]) ACH.push({ id: "a_" + k + "_" + lv, chain: k, name: u.name + L(" đạt cấp ") + lv, val: () => S.lv[k], goal: lv, sec: lv * 25 });
+  for (const n of [2, 4, 6, 8, 11]) ACH.push({ id: "a_map_" + n, chain: "map", name: L("Sở hữu ") + n + L(" bản đồ"), val: () => S.maps.length, goal: n, sec: n * 400 });
+  for (const n of [100, 1e3, 5e3, 2e4, 1e5]) ACH.push({ id: "a_st_" + n, chain: "st", name: L("Tổng câu ") + n.toLocaleString(LOC) + L(" con"), val: () => S.stolen, goal: n, sec: Math.round(Math.sqrt(n) * 60) });
+  const REF = [[1, 10], [3, 20], [10, 70], [25, 150], [50, 250]].map(([n, g]) => ({ id: "r_" + n, chain: "ref", name: L("Mời ") + n + L(" bạn vào chơi"), val: () => S.invites, goal: n, gem: g }));
+  let taskTab = "daily";
+  function visible(list) {
+    const seen = /* @__PURE__ */ new Set(), out = [];
+    for (const t2 of list) {
+      if (S.claimA[t2.id]) continue;
+      if (seen.has(t2.chain)) continue;
+      seen.add(t2.chain);
+      out.push(t2);
+    }
+    return out;
+  }
+  function taskState(t2, daily) {
+    const v = daily ? S.dst[t2.stat] : t2.val(), done = daily ? S.claimD[t2.id] : S.claimA[t2.id];
+    return { v: Math.min(v, t2.goal), ok: v >= t2.goal, done };
+  }
+  function claimable() {
+    rollDay();
+    let n = 0;
+    for (const t2 of DAILY) {
+      const st = taskState(t2, true);
+      if (st.ok && !st.done) n++;
+    }
+    for (const t2 of visible(ACH.concat(REF))) {
+      if (taskState(t2, false).ok) n++;
+    }
+    return n;
+  }
+  function refLink() {
+    var _a2, _b2;
+    const uid = ((_b2 = (_a2 = tg == null ? void 0 : tg.initDataUnsafe) == null ? void 0 : _a2.user) == null ? void 0 : _b2.id) || "web", b = CONFIG.BOT_USERNAME;
+    if (!b) return "";
+    return CONFIG.APP_SHORT_NAME ? "https://t.me/".concat(b, "/").concat(CONFIG.APP_SHORT_NAME, "?startapp=ref_").concat(uid) : "https://t.me/".concat(b, "?startapp=ref_").concat(uid);
+  }
+  function shareGame() {
+    var _a2;
+    const link = refLink();
+    if (!link) {
+      toast(L("Chưa cấu hình BOT_USERNAME để tạo link mời."));
+      return;
+    }
+    const text2 = L("Cùng ông lão câu cá, kéo cá nhận Ngọc đổi ra Gram (TON)! Vào chơi cùng mình:");
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text2);
+    try {
+      if (tg == null ? void 0 : tg.openTelegramLink) tg.openTelegramLink(url);
+      else {
+        (_a2 = navigator.clipboard) == null ? void 0 : _a2.writeText(link);
+        toast(L("Đã sao chép link mời."));
+      }
+    } catch (e) {
+      toast(L("Không mở được Telegram."));
+    }
+    rollDay();
+    S.dst.share++;
+    save();
+    renderTasks();
+  }
+  function taskRow(t2, daily) {
+    const st = taskState(t2, daily), row = document.createElement("div");
+    row.className = "task";
+    const h = document.createElement("h4");
+    h.textContent = t2.name;
+    const pg = document.createElement("div");
+    pg.className = "pg";
+    const i = document.createElement("i");
+    i.style.width = st.v / t2.goal * 100 + "%";
+    pg.appendChild(i);
+    const sm = document.createElement("small");
+    sm.textContent = st.v.toLocaleString(LOC) + " / " + t2.goal.toLocaleString(LOC) + "  ·  ";
+    const rw = document.createElement("span");
+    rw.className = "rw";
+    if (t2.gem) {
+      rw.style.color = "#9fe3f5";
+      rw.textContent = "+" + t2.gem + L(" Ngọc");
+    } else rw.textContent = "+" + fmt(taskReward(t2.sec)) + " coin";
+    sm.appendChild(rw);
+    const b = document.createElement("button");
+    if (st.done) {
+      b.className = "done";
+      b.textContent = L("ĐÃ NHẬN");
+      b.disabled = true;
+    } else if (st.ok) {
+      b.className = "claim";
+      b.textContent = L("NHẬN");
+      b.onclick = () => claimTask(t2, daily);
+    } else if (t2.go === "ad") {
+      b.className = "go";
+      b.textContent = L("XEM QC");
+      b.onclick = async () => {
+        await showAd();
+        renderTasks();
+      };
+    } else if (t2.go === "share") {
+      b.className = "go";
+      b.textContent = L("CHIA SẺ");
+      b.onclick = shareGame;
+    } else {
+      b.className = "done";
+      b.textContent = L("CHƯA ĐỦ");
+      b.disabled = true;
+    }
+    row.append(b, h, pg, sm);
+    return row;
+  }
+  async function claimRef(t2) {
+    try {
+      const j = await api("claimref", { milestone: t2.goal });
+      if (!j.ok) {
+        toast(L(j.message) || L("Chưa đủ điều kiện."));
+        return;
+      }
+      applySrv(j);
+      S.claimA[t2.id] = true;
+      notify("success");
+      toast(L("Hoàn thành: ") + t2.name + " · +" + t2.gem + L(" Ngọc"));
+      save();
+      renderTasks();
+      refreshUI();
+    } catch (e) {
+      toast(L("Không kết nối được máy chủ."));
+    }
+  }
+  function claimTask(t2, daily) {
+    const st = taskState(t2, daily);
+    if (!st.ok || st.done) return;
+    if (t2.gem && API()) {
+      claimRef(t2);
+      return;
+    }
+    (daily ? S.claimD : S.claimA)[t2.id] = true;
+    if (t2.gem) {
+      S.gems = Math.round((S.gems + t2.gem) * 100) / 100;
+      S.gemsTotal += t2.gem;
+      toast(L("Hoàn thành: ") + t2.name + " · +" + t2.gem + L(" Ngọc"));
+    } else {
+      const r = taskReward(t2.sec);
+      earn(r, false);
+      toast(L("Hoàn thành: ") + t2.name + " · +" + fmt(r) + " coin");
+    }
+    notify("success");
+    save();
+    renderTasks();
+    refreshUI();
+  }
+  function renderTasks() {
+    rollDay();
+    $("#taskCoins").textContent = fmt(S.coins) + " coin";
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === taskTab));
+    const TL = $("#taskList");
+    TL.innerHTML = "";
+    if (taskTab === "daily") DAILY.forEach((t2) => TL.appendChild(taskRow(t2, true)));
+    else if (taskTab === "ach") {
+      const v = visible(ACH);
+      v.forEach((t2) => TL.appendChild(taskRow(t2, false)));
+      if (!v.length) {
+        const p = document.createElement("p");
+        p.textContent = L("Bạn đã hoàn thành tất cả thành tựu!");
+        TL.appendChild(p);
+      }
+    } else {
+      const box = document.createElement("div");
+      box.className = "invite";
+      const link = refLink();
+      box.innerHTML = L('Mời bạn bè qua Telegram để nhận <b style="color:#9fe3f5">Ngọc</b> (rút ra Gram (TON) được)! Bạn nhận thêm <b style="color:#9fe3f5">5% số Ngọc</b> mỗi người bạn thu hoạch, mãi mãi') + (srvRefEarned > 0 ? L(" (đã nhận ") + fmtG(srvRefEarned) + L(" Ngọc)") : "") + L(". Mỗi bạn được tính khi đã chơi và xem đủ ") + CONFIG.REF_QUALIFY_ADS + L(" quảng cáo. Bạn của bạn nhận ngay <b>+") + CONFIG.REF_WELCOME_COINS.toLocaleString(LOC) + L(' coin</b>, và <b style="color:#9fe3f5">+') + CONFIG.REF_WELCOME_GEMS + L(" Ngọc</b> sau khi xem đủ ") + CONFIG.REF_QUALIFY_ADS + L(" quảng cáo.");
+      const sh = document.createElement("button");
+      sh.className = "btn pri";
+      sh.style.cssText = "width:100%;margin-top:10px";
+      sh.textContent = link ? L("MỜI BẠN BÈ") : L("CHƯA CẤU HÌNH BOT");
+      sh.disabled = !link;
+      sh.onclick = shareGame;
+      box.appendChild(sh);
+      TL.appendChild(box);
+      visible(REF).forEach((t2) => TL.appendChild(taskRow(t2, false)));
+    }
+    updateBadge();
+  }
+  function updateBadge() {
+    const n = claimable();
+    $("#taskBadge").hidden = n < 1;
+    $("#taskBadge").textContent = n;
+  }
+  async function syncInvites() {
+    if (API()) return syncState();
+  }
+  $("#taskBtn").onclick = (e) => {
+    e.stopPropagation();
+    syncInvites().then(() => {
+      if ($("#tasks").classList.contains("open")) renderTasks();
+    });
+    renderTasks();
+    $("#tasks").classList.add("open");
+  };
+  $("#taskClose").onclick = () => $("#tasks").classList.remove("open");
+  document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+    taskTab = b.dataset.tab;
+    renderTasks();
+  });
+  function refWelcome() {
+    var _a2, _b2, _c2;
+    const sp = ((_a2 = tg == null ? void 0 : tg.initDataUnsafe) == null ? void 0 : _a2.start_param) || "";
+    if (S.refBonus || !sp.startsWith("ref_")) return;
+    if (sp === "ref_" + ((_c2 = (_b2 = tg == null ? void 0 : tg.initDataUnsafe) == null ? void 0 : _b2.user) == null ? void 0 : _c2.id)) return;
+    S.refBonus = true;
+    S.refPending = true;
+    earn(CONFIG.REF_WELCOME_COINS, false);
+    toast(L("Quà từ bạn bè: +") + CONFIG.REF_WELCOME_COINS.toLocaleString(LOC) + L(" coin! Xem đủ ") + CONFIG.REF_QUALIFY_ADS + L(" quảng cáo để nhận thêm +") + CONFIG.REF_WELCOME_GEMS + L(" Ngọc."));
+    save();
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1e3 || 0.016);
+    last = now;
+    if (!paused) update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  let uiTick = 0;
+  setInterval(() => {
+    refreshUI();
+    updateBadge();
+    refreshShip();
+    if (uiTick % 60 === 59) syncState();
+    if (++uiTick % 5 === 0) save();
+  }, 1e3);
+  window.addEventListener("error", (e) => {
+    try {
+      toast(L("Lỗi: ") + String(e.message || e).slice(0, 80));
+    } catch (_) {
+    }
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    try {
+      toast(L("Lỗi: ") + String(e.reason && e.reason.message || e.reason).slice(0, 80));
+    } catch (_) {
+    }
+  });
+  buildUps();
+  fitStage();
+  if (window.ResizeObserver) {
+    const stageRO = new ResizeObserver(() => fitStage());
+    stageRO.observe($("#stage"));
+  } else {
+    addEventListener("resize", fitStage);
+    setTimeout(fitStage, 300);
+  }
+  try {
+    (_i = tg == null ? void 0 : tg.onEvent) == null ? void 0 : _i.call(tg, "viewportChanged", fitStage);
+  } catch (e) {
+  }
+  load((s) => {
+    var _a2, _b2;
+    if (s) {
+      const away = (NOW() - s.savedAt) / 1e3;
+      S = s;
+      if (API()) syncState().catch(() => {
+      }).then(() => offerOffline(away));
+      else offerOffline(away);
+    }
+    buildBackdrop();
+    setupGuards();
+    for (let i = 0; i < 5; i++) spawnAnimal(true);
+    updateMapBtn();
+    rollDay();
+    refWelcome();
+    syncState();
+    askPm();
+    if (!pendingOff) checkDaily();
+    const name = (_b2 = (_a2 = tg == null ? void 0 : tg.initDataUnsafe) == null ? void 0 : _a2.user) == null ? void 0 : _b2.first_name;
+    toast(name ? L("Chào ").concat(name, L("! Ông lão đã thả câu.")) : L("Ông lão đã thả câu. Nâng cấp để câu nhanh hơn!"));
+    refreshUI();
+    requestAnimationFrame(frame);
+  });
+  $("#langBtn").onclick = () => {
+    try { save(true); } catch (e) {}
+    try { localStorage.setItem("olcc-lang", LANG === "en" ? "vi" : "en"); } catch (e) {}
+    location.reload();
+  };
+  window.ufoDebug = { state: () => __spreadProps(__spreadValues({}, S), { cargo: ufo.cargo.length, mode: ufo.mode, animals: animals.length, bullets: bullets.length }) };
+})();
+</script>
+<div style="position:fixed;left:4px;bottom:2px;font-size:9px;opacity:.35;pointer-events:none;z-index:99">v12-06 16:47</div></body>
+</html>
