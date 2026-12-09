@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Harvest Rally — Speed x3.5 + Grip TEST + Auto-Harvest
 // @namespace    yovmiar19-harvest-rally-patch
-// @version      1.5
-// @description  Percepat mobil Harvest Rally (TEST — lap ~55 dtk jadi ~19 dtk; game tolak lap di bawah 12 dtk, kalau ada lap ke-reject balik ke corner 1.5x) + panen telur otomatis saat ada telur di storage DAN kuota > 0. v1.5: v1.4 cuma ngaliin maxSpeed/accel TAPI lap tetep ~55 dtk — ternyata waktu lap dikunci grip tikungan (mu/corner di Ja()), bukan top speed (simulasi: 3.5x speed doang = 55.0 dtk vs tanpa patch 56.7 dtk). v1.5 nambah mu x3.5 + corner x2 → simulasi ~18.6 dtk/lap, margin 6.6 dtk di atas lantai 12 dtk. v1.4: bypass iklan upgrade (v1.3) DICABUT — server produksi menolak upAd tanpa iklan asli (counter tetap 0/3), jadi iklan upgrade jalan normal lagi. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.6
+// @description  Percepat mobil Harvest Rally (TEST — v1.5 jalan di produksi: lap 17 dtk; game tolak lap di bawah 12 dtk, kalau ada lap ke-reject balik ke v1.5/corner 2x) + panen telur otomatis saat ada telur di storage DAN kuota > 0. v1.6: corner 2x → 2.5x (satu tingkat lagi, target ~15-16 dtk). Dinding keras: lantai server 12 dtk — lap di bawah itu ke-reject "too_fast" tanpa grain, jadi JANGAN corner 3.5x (sim 14.4 dtk, real bisa <13 dtk bareng nitro). v1.5: mu x3.5 + corner x2 → simulasi ~18.6 dtk/lap, real 17 dtk. v1.4 gagal: speed 3.5x doang lap tetep ~55 dtk karena waktu lap dikunci grip tikungan, bukan top speed. v1.4: bypass iklan upgrade (v1.3) DICABUT — server produksi menolak upAd tanpa iklan asli (counter tetap 0/3), jadi iklan upgrade jalan normal lagi. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/harvest-rally/*
 // @run-at       document-start
@@ -33,7 +33,7 @@
   // ke 1.5 dulu.
   var SPEED_MUL = 3.5;
   var GRIP_MUL = 3.5;   // mu (grip tikungan)
-  var CORNER_MUL = 2;   // corner (faktor tikungan)
+  var CORNER_MUL = 2.5; // corner (faktor tikungan) — v1.6: naik dari 2x (lap real 17 dtk); target ~15-16 dtk. JANGAN 3.5x: sim 14.4 dtk, real + nitro bisa <13 dtk dan ke-reject tanpa grain. Kalau lap < ~14 dtk / ada reject, balik ke 2x (v1.5).
   // Auto-harvest: true = panen otomatis saat storage ada telur DAN kuota > 0.
   // false = mati, kecepatan saja yang aktif.
   var AUTO_HARVEST = true;
@@ -139,8 +139,8 @@
     if (countOccurrences(html, tagOld) !== 1) return null;
     html = html.split(tagOld).join('<script type="module">\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH v1.5 SPEED x' + SPEED_MUL +
-      ' + GRIP x' + GRIP_MUL + ' TEST + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH v1.6 SPEED x' + SPEED_MUL +
+      ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' TEST + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl">') !== 1) return null;
     html = html.split('<body>\n<canvas id="gl">').join('<body>\n' + banner + '\n<canvas id="gl">');
