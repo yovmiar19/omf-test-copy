@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Harvest Rally — Speed x3 + Auto-Harvest
 // @namespace    yovmiar19-harvest-rally-patch
-// @version      1.0
-// @description  Percepat mobil Harvest Rally 3x (lap ~60 dtk jadi ~20 dtk) + panen telur otomatis saat ada telur di storage DAN kuota > 0. Jalan di halaman game ASLI (blob rewrite, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-iklan. Lap di bawah 12 detik ditolak game sendiri (MIN_LAP_MS=12 dtk) — jadi JANGAN naikkan multiplier di atas 3.
+// @version      1.2
+// @description  Percepat mobil Harvest Rally 3x (lap ~60 dtk jadi ~20 dtk) + panen telur otomatis saat ada telur di storage DAN kuota > 0. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-iklan. Lap di bawah 12 detik ditolak game sendiri (MIN_LAP_MS=12 dtk) — jadi JANGAN naikkan multiplier di atas 3.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/harvest-rally/*
 // @run-at       document-start
@@ -80,7 +80,7 @@
     return js + hookCode();
   }
 
-  function patchHtml(html, jsUrl) {
+  function patchHtml(html, patchedJs) {
     // 1) Di halaman blob, location.hostname kosong -> ternary GAME_CONFIG
     //    bikin API_BASE='' (mode demo). Paksa ke Worker asli supaya tetap
     //    mode server (origin blob tetap github.io, jadi CORS lolos).
@@ -88,9 +88,20 @@
     var apiNew = "API_BASE: 'https://harvest-rally.loankoko9988.workers.dev',";
     if (countOccurrences(html, apiOld) !== 1) return null;
     html = html.split(apiOld).join(apiNew);
-    // 2) Arahkan <script src="./app.js"> ke app.js hasil patch (blob).
-    if (countOccurrences(html, 'src="./app.js"') !== 1) return null;
-    html = html.split('src="./app.js"').join('src="' + jsUrl + '"');
+    // 2) Tempel app.js hasil patch INLINE ke dalam <script type="module">.
+    //    JANGAN pakai blob URL untuk app.js (pelajaran v1.0, 9 Des 2026):
+    //    blob URL dibuat dokumen asli, dan begitu dokumen asli di-unload
+    //    saat location.replace, Chrome MENCABUT blob itu — module lalu 404
+    //    (ERR_FILE_NOT_FOUND), hrErr('app.js') nyala, game tidak pernah
+    //    boot (HUD 0, canvas biru kosong). Inline tidak kena cabut karena
+    //    JS-nya jadi bagian dokumen blob itu sendiri. Syarat: app.js tidak
+    //    boleh mengandung literal "</script" (v12-08: 0 kemunculan,
+    //    diverifikasi) — kalau update game nanti memunculkannya, patch
+    //    menyerah aman (giveUp) supaya game asli tetap ke-load.
+    if (patchedJs.indexOf('</script') !== -1) return null;
+    var tagOld = '<script type="module" src="./app.js" onerror="hrErr(\'app.js\')"></script>';
+    if (countOccurrences(html, tagOld) !== 1) return null;
+    html = html.split(tagOld).join('<script type="module">\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
     var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH x' + SPEED_MUL +
       ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
@@ -141,9 +152,17 @@
 
   // ---- Mode 2: tab biasa (top-level) ----
   // Ambil HTML + app.js game, patch angka kecepatan + tempel hook
-  // auto-harvest, buka hasilnya sebagai blob. Blob mewarisi origin halaman
-  // asli (github.io) — jadi save, login Telegram, dan koneksi server tetap
-  // sama. Hash (#tgWebAppData) ikut dibawa supaya initData Telegram tidak hilang.
+  // auto-harvest, lalu buka hasilnya sebagai blob. Blob mewarisi origin
+  // halaman asli (github.io) — jadi save, login Telegram, dan koneksi
+  // server tetap sama. Hash (#tgWebAppData) ikut dibawa supaya initData
+  // Telegram tidak hilang. app.js ditempel INLINE di HTML blob (bukan blob
+  // URL terpisah) — lihat catatan di patchHtml soal v1.0.
+  //
+  // v1.1 document.write GAGAL dan tidak dipakai: diuji di Chromium,
+  // window.stop() mematikan parser sehingga document.open/write/close
+  // sesudahnya menghasilkan dokumen KOSONG (0 byte). Tanpa window.stop()
+  // document.write jalan, tapi balapan dengan module asli — jadi tetap
+  // pakai blob + inline.
   try { window.stop(); } catch (e) {}
 
   fetch(location.href, { credentials: 'same-origin' })
@@ -154,8 +173,7 @@
         .then(function (js) {
           var patchedJs = patchJs(js);
           if (patchedJs === null) { giveUp(); return; }
-          var jsUrl = URL.createObjectURL(new Blob([patchedJs], { type: 'text/javascript' }));
-          var patchedHtml = patchHtml(html, jsUrl);
+          var patchedHtml = patchHtml(html, patchedJs);
           if (patchedHtml === null) { giveUp(); return; }
           var url = URL.createObjectURL(new Blob([patchedHtml], { type: 'text/html' }));
           location.replace(url + location.hash);
