@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Xe Lăn Thần Tốc — Speed x3.5 + Grip x3.5 + Corner x2 + Auto-Harvest
 // @namespace    yovmiar19-xe-lan-than-toc-patch
-// @version      1.5
-// @description  Percepat kursi roda Xe Lăn Thần Tốc (speed x3.5 + grip x3.5 + corner x2) + pecah celengan otomatis saat ống heo penuh. Game tolak lap di bawah 12 dtk (MIN_LAP_MS), jadi JANGAN corner 3.5x — v1.5 target ~18-19 dtk/lap, aman di atas lantai 12 dtk. Corner x2.5 itu v1.6, hanya setelah produksi mengonfirmasi lap ~17 dtk. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, import economy.js/game.js/i18n.js ditulis ulang ke URL absolut github.io) jadi tetap nyambung ke server + save asli. GAME_CONFIG.API_URL sudah absolut di index.html (Worker), jadi tidak perlu dipaksa seperti Voxel Racer; tidak ada config.js di game ini. Game v20261209c. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK bypass iklan, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-spin. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.5.1
+// @description  Percepat kursi roda Xe Lăn Thần Tốc (speed x3.5 + grip x3.5 + corner x2) + pecah celengan otomatis saat ống heo penuh. Game tolak lap di bawah 12 dtk (MIN_LAP_MS), jadi JANGAN corner 3.5x — v1.5 target ~18-19 dtk/lap, aman di atas lantai 12 dtk. Corner x2.5 itu v1.6, hanya setelah produksi mengonfirmasi lap ~17 dtk. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, import economy.js/game.js/i18n.js ditulis ulang ke URL absolut github.io) jadi tetap nyambung ke server + save asli. GAME_CONFIG.API_URL sudah absolut di index.html (Worker), jadi tidak perlu dipaksa seperti Voxel Racer; tidak ada config.js di game ini. Game v20261209d (tag script app.js dicocokkan TANPA versi, jadi update game berikutnya tidak mematahkan patch). TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK bypass iklan, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-spin. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/xe-lan-than-toc/*
 // @run-at       document-start
@@ -44,7 +44,7 @@
   try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
 
   // ---- Patch stat: applyStats() menghitung stat buffed lalu memanggil game.setStats(st) ----
-  // Call site (app.js v20261209c, sudah diverifikasi cuma ada 1x):
+  // Call site (app.js v20261209d, sudah diverifikasi cuma ada 1x):
   //   if (key !== lastStatsKey) { lastStatsKey = key; game.setStats(st); }
   // st = buffedStats(levels, buffs) — stat FINAL sesudah buff. Wrapper di
   // bawah mengalikan stat final itu sebelum diteruskan ke game. economy.js
@@ -124,16 +124,22 @@
     //    di-unload saat location.replace, Chrome MENCABUT blob itu — module
     //    lalu 404, game tidak pernah boot. Inline tidak kena cabut karena
     //    JS-nya jadi bagian dokumen blob itu sendiri. Syarat: app.js tidak
-    //    boleh mengandung literal "</script" (v20261209c: 0 kemunculan,
+    //    boleh mengandung literal "</script" (v20261209d: 0 kemunculan,
     //    diverifikasi) — kalau update game nanti memunculkannya, patch
     //    menyerah aman (giveUp) supaya game asli tetap ke-load.
+    //    Tag <script> app.js dicocokkan TANPA nomor versi (regex, harus
+    //    tepat 1 kemunculan) — game naik dari v20261209c ke v20261209d pada
+    //    9 Des 2026 dan string persis '?v=20261209c' mematahkan patch
+    //    v1.5 (giveUp → blob tidak pernah muncul). Versi-agnostik ini
+    //    bertahan di bump versi berikutnya.
     //    GAME_CONFIG.API_URL sudah absolut ('https://xe-lan-than-toc...workers.dev')
     //    di index.html, jadi TIDAK perlu dipaksa seperti Voxel Racer.
-    var tagOld = '<script type="module" src="./app.js?v=20261209c"></script>';
-    if (countOccurrences(html, tagOld) !== 1) return null;
-    html = html.split(tagOld).join('<script type="module">\n' + patchedJs + '\n</script>');
+    var tagRe = /<script type="module" src="\.\/app\.js\?v=[^"]+"><\/script>/g;
+    var tagMatches = html.match(tagRe);
+    if (!tagMatches || tagMatches.length !== 1) return null;
+    html = html.split(tagMatches[0]).join('<script type="module">\n' + patchedJs + '\n</script>');
     // 2) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">XE LĂN THẦN TỐC PATCH v1.5 SPEED x' + SPEED_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">XE LĂN THẦN TỐC PATCH v1.5.1 SPEED x' + SPEED_MUL +
       ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl"></canvas>') !== 1) return null;
