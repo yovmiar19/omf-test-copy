@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Harvest Rally — Speed x3.5 TEST + Auto-Harvest
+// @name         Harvest Rally — Speed x3.5 + Grip TEST + Auto-Harvest
 // @namespace    yovmiar19-harvest-rally-patch
-// @version      1.4
-// @description  Percepat mobil Harvest Rally 3.5x (TEST — lap ~60 dtk jadi ~17 dtk; game tolak lap di bawah 12 dtk, kalau ada lap ke-reject balik ke 3x) + panen telur otomatis saat ada telur di storage DAN kuota > 0. v1.4: bypass iklan upgrade (v1.3) DICABUT — server produksi menolak upAd tanpa iklan asli (counter tetap 0/3), jadi iklan upgrade jalan normal lagi. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.5
+// @description  Percepat mobil Harvest Rally (TEST — lap ~55 dtk jadi ~19 dtk; game tolak lap di bawah 12 dtk, kalau ada lap ke-reject balik ke corner 1.5x) + panen telur otomatis saat ada telur di storage DAN kuota > 0. v1.5: v1.4 cuma ngaliin maxSpeed/accel TAPI lap tetep ~55 dtk — ternyata waktu lap dikunci grip tikungan (mu/corner di Ja()), bukan top speed (simulasi: 3.5x speed doang = 55.0 dtk vs tanpa patch 56.7 dtk). v1.5 nambah mu x3.5 + corner x2 → simulasi ~18.6 dtk/lap, margin 6.6 dtk di atas lantai 12 dtk. v1.4: bypass iklan upgrade (v1.3) DICABUT — server produksi menolak upAd tanpa iklan asli (counter tetap 0/3), jadi iklan upgrade jalan normal lagi. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/harvest-rally/*
 // @run-at       document-start
@@ -19,7 +19,21 @@
   // DI ATAS 12 dtk tapi margin tipis; kalau ada lap ke-reject ("too_fast"
   // / lap tidak kehitung / grain tidak nambah), TURUNKAN ke 3. 4x = lap
   // ~11 dtk dan DITOLAK — jangan.
+  // KOREKSI v1.5 (9 Des 2026, 17:56 WIB): hitungan di atas SALAH — lap
+  // ternyata dikunci GRIP tikungan, bukan top speed. Simulasi port loop
+  // balapan (track 1326 m): tanpa patch 56.7 dtk, speed 3.5x doang 55.0
+  // dtk — cocok sama lap Yovmi (~55 dtk, best 54.8 dtk) walau banner
+  // muncul (patch jalan, mobil cuma nggak bisa make speed-nya karena
+  // batas tikungan Ht=min(maxSpeed, sqrt(mu*9.8/ne)*corner) — batas itu
+  // di bawah 171 m/s di 99% lintasan. Jadi v1.5 nambah GRIP_MUL (mu)
+  // x3.5 + CORNER_MUL x2 → simulasi ~18.6 dtk/lap (~2.130 grain/jam),
+  // margin 6.6 dtk di atas lantai 12 dtk. JANGAN corner x3.5 (14.4 dtk):
+  // sama nitro di lurusan bisa jebol ke bawah 12 dtk dan lap ke-reject
+  // tanpa grain. Kalau lap beneran di bawah ~14 dtk, turunin CORNER_MUL
+  // ke 1.5 dulu.
   var SPEED_MUL = 3.5;
+  var GRIP_MUL = 3.5;   // mu (grip tikungan)
+  var CORNER_MUL = 2;   // corner (faktor tikungan)
   // Auto-harvest: true = panen otomatis saat storage ada telur DAN kuota > 0.
   // false = mati, kecepatan saja yang aktif.
   var AUTO_HARVEST = true;
@@ -42,6 +56,10 @@
   // maxSpeed:48.5+25*zs(engine) dan accel:8.5+4*zs(engine) — masing-masing
   // cuma ada 1x di app.js v12-08 (sudah diverifikasi). Mobil AI (p={maxSpeed:48.5...})
   // TIDAK ikut di-patch — biar tetap bisa di-overtake.
+  // v1.5: mu + corner JUGA di-patch — merekalah yang ngunci waktu lap
+  // (lihat SETTINGS). AI ikut keangkat grip-nya (k(M): mu AI = p.mu*0.8-0.88,
+  // corner AI = p.corner*0.95) tapi top speed AI tetep 0.74-0.88x pemain
+  // dan accel AI tetep 8.5, jadi pemain tetap nyalip di lurusan.
   // MIN_LAP_MS (12 dtk) SENGAJA tidak di-patch: itu anti-cheat lap-kecepatan.
   //
   // ---- Iklan upgrade (v1.4 = REVERT v1.3) ----
@@ -58,7 +76,11 @@
     ['maxSpeed:48.5+25*zs(n.engine,60)',
      'maxSpeed:(48.5+25*zs(n.engine,60))*' + SPEED_MUL],
     ['accel:8.5+4*zs(n.engine,60)',
-     'accel:(8.5+4*zs(n.engine,60))*' + SPEED_MUL]
+     'accel:(8.5+4*zs(n.engine,60))*' + SPEED_MUL],
+    ['mu:1.24+.6*zs(n.tires,60)',
+     'mu:(1.24+.6*zs(n.tires,60))*' + GRIP_MUL],
+    ['corner:.9+.09*zs(n.driver,60)',
+     'corner:(.9+.09*zs(n.driver,60))*' + CORNER_MUL]
   ];
 
   // ---- Hook + auto-harvest: ditempel di AKHIR app.js (module scope) ----
@@ -117,8 +139,8 @@
     if (countOccurrences(html, tagOld) !== 1) return null;
     html = html.split(tagOld).join('<script type="module">\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH x' + SPEED_MUL +
-      ' TEST + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH v1.5 SPEED x' + SPEED_MUL +
+      ' + GRIP x' + GRIP_MUL + ' TEST + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl">') !== 1) return null;
     html = html.split('<body>\n<canvas id="gl">').join('<body>\n' + banner + '\n<canvas id="gl">');
@@ -179,10 +201,10 @@
   // pakai blob + inline.
   try { window.stop(); } catch (e) {}
 
-  fetch(location.href, { credentials: 'same-origin' })
+  fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function (html) {
-      return fetch('./app.js', { credentials: 'same-origin' })
+      return fetch('./app.js', { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('app.js HTTP ' + r.status); return r.text(); })
         .then(function (js) {
           var patchedJs = patchJs(js);
