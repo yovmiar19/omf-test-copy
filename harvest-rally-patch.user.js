@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Harvest Rally — Speed x3 + Auto-Harvest
+// @name         Harvest Rally — Speed x3 + Auto-Harvest + No-Ad Upgrades
 // @namespace    yovmiar19-harvest-rally-patch
-// @version      1.2
-// @description  Percepat mobil Harvest Rally 3x (lap ~60 dtk jadi ~20 dtk) + panen telur otomatis saat ada telur di storage DAN kuota > 0. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-iklan. Lap di bawah 12 detik ditolak game sendiri (MIN_LAP_MS=12 dtk) — jadi JANGAN naikkan multiplier di atas 3.
+// @version      1.3
+// @description  Percepat mobil Harvest Rally 3x (lap ~60 dtk jadi ~20 dtk) + panen telur otomatis saat ada telur di storage DAN kuota > 0 + upgrade level iklan (Lv 2, 4, 6, ...) naik TANPA nonton iklan. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. Game v12-08 17:06. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal — yang dilewati cuma iklan upgrade (upAd). Lap di bawah 12 detik ditolak game sendiri (MIN_LAP_MS=12 dtk) — jadi JANGAN naikkan multiplier di atas 3.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/harvest-rally/*
 // @run-at       document-start
@@ -40,11 +40,27 @@
   // cuma ada 1x di app.js v12-08 (sudah diverifikasi). Mobil AI (p={maxSpeed:48.5...})
   // TIDAK ikut di-patch — biar tetap bisa di-overtake.
   // MIN_LAP_MS (12 dtk) SENGAJA tidak di-patch: itu anti-cheat lap-kecepatan.
+  //
+  // ---- Patch lewati iklan upgrade (v1.3): en() adalah pembungkus API
+  // ber-iklan — en(n,...) pertama memanggil D_() (tampilkan iklan AdsGram
+  // lewat Hu(ADSGRAM_BLOCK_ID)), baru setelah iklan selesai memanggil
+  // Ki.call("ad", {type:n, ...}) ke server. Handler server untuk
+  // type "upAd" cuma menghitung: n.adUp[key]++ dan naik level tiap
+  // U.AD_UP_ADS (3) — TIDAK ada verifikasi ke AdsGram di sisi server
+  // (terlihat dari kode game). Jadi untuk upAd saja, D_() dilewati:
+  // tombol "WATCH AD (x/3)" tetap ditekan manual 3x, tapi tanpa iklan,
+  // server tetap menghitung +1 tiap panggilan. Level ganjil (si=n=>n%2===1:
+  // Lv 1->2, 3->4, ...) adalah level iklan; level genap tetap pakai grain
+  // lewat We("upgrade") seperti biasa. Iklan KUOTA / spin / daily /
+  // withdraw TIDAK dilewati — n==="upAd" saja yang dicek.
+  // TIDAK auto-fire upAd saat load: user tap tombol upgrade 3x manual.
   var REPS = [
     ['maxSpeed:48.5+25*zs(n.engine,60)',
      'maxSpeed:(48.5+25*zs(n.engine,60))*' + SPEED_MUL],
     ['accel:8.5+4*zs(n.engine,60)',
-     'accel:(8.5+4*zs(n.engine,60))*' + SPEED_MUL]
+     'accel:(8.5+4*zs(n.engine,60))*' + SPEED_MUL],
+    ['let i=await D_();',
+     'let i=n==="upAd"?!0:await D_();']
   ];
 
   // ---- Hook + auto-harvest: ditempel di AKHIR app.js (module scope) ----
@@ -104,7 +120,7 @@
     html = html.split(tagOld).join('<script type="module">\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
     var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH x' + SPEED_MUL +
-      ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
+      ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' + NO-AD UPGRADES' +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl">') !== 1) return null;
     html = html.split('<body>\n<canvas id="gl">').join('<body>\n' + banner + '\n<canvas id="gl">');
@@ -126,7 +142,7 @@
     if (!document.body) return;
     var btn = document.createElement('button');
     btn.id = 'hr-patch-btn';
-    btn.textContent = '⚡ Harvest Rally x' + SPEED_MUL + ' + Auto-Harvest — buka di tab baru';
+    btn.textContent = '⚡ Harvest Rally x' + SPEED_MUL + ' + Auto-Harvest + No-Ad Upgrades — buka di tab baru';
     btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;background:#0a0;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:bold 14px sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
     btn.addEventListener('click', function () {
       var w = window.open(location.href, '_blank');

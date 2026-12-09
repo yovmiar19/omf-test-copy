@@ -1,6 +1,6 @@
-# Harvest Rally — Patch Tampermonkey (Speed x3 + Auto-Harvest)
+# Harvest Rally — Patch Tampermonkey (Speed x3 + Auto-Harvest + No-Ad Upgrades)
 
-File patch: `harvest-rally-patch.user.js` (**v1.2** — pakai versi ini!)
+File patch: `harvest-rally-patch.user.js` (**v1.3** — pakai versi ini!)
 Game yang didukung: **Harvest Rally v12-08 17:06** (`loankoko9988-pixel.github.io/harvest-rally/`)
 Cara kerja: sama seperti patch OMF v1.5 — script mengambil HTML + `app.js` game,
 mem-patch angka kecepatan, menempel hook auto-harvest, lalu membuka hasilnya
@@ -16,6 +16,25 @@ dan koneksi server tetap asli.
 > juga gagal diuji: `window.stop()` mematikan parser sehingga tulisannya
 > menghasilkan halaman kosong. v1.2 menempel JS inline — sudah diverifikasi
 > jalan: game boot, banner muncul, tidak ada error.
+>
+> **BARU di v1.3 — upgrade level iklan TANPA nonton iklan:** level upgrade
+> ganjil (Lv 1→2, 3→4, dst — yang tombolnya "WATCH AD 0/3") sekarang naik
+> level kalau tombolnya ditekan 3x, TANPA iklan yang muncul. Cara kerja
+> (dicek dari kode game): tombol itu pertama menampilkan iklan AdsGram, baru
+> mengirim "upAd" ke server; server cuma menghitung +1 tiap laporan dan naik
+> level tiap 3x — server TIDAK mengecek ke AdsGram. Patch melewati tampilan
+> iklannya saja, laporannya tetap dikirim normal. Sudah diuji di browser
+> tiruan (20/20 cek lolos): 3x tap → Lv 1→2, 0 iklan dimuat, dan iklan
+> kuota tetap jalan normal. Risiko: kode server (Worker) tidak publik, jadi
+> ada kemungkinan kecil server mengecek lebih — kalau upgrade ditolak,
+> tidak ada yang hilang (Lv iklan tidak pakai grain). Kalau dev mengaudit,
+> akun bisa kena flag — kecil, tapi ada.
+>
+> **Cara update dari v1.2 ke v1.3:** sama seperti update biasa — Tampermonkey
+> Dashboard → script Harvest Rally → **Check for updates**, atau hapus dan
+> pasang ulang dari link raw yang sama. Lalu buka game dari link ASLI dan
+> tap tiap tombol upgrade 3x — harap Lv 2 tanpa iklan. Lv 3 pakai grain
+> lagi, Lv 4 iklan lagi (bypass berlaku untuk semua level ganjil/iklan).
 
 ## Yang dilakukan patch
 
@@ -26,10 +45,16 @@ dan koneksi server tetap asli.
   telur ≥ 0,01, patch memanggil fungsi panen ASLI game (`Zu()`), persis seperti
   menekan tombol panen. Maksimal 1x panen per 3 menit. Kalau storage kosong atau
   kuota habis, tidak terjadi apa-apa.
+- **No-Ad Upgrades (v1.3)**: upgrade level iklan (Lv 1→2, 3→4, dst) naik
+  TANPA nonton iklan — tap tombol "WATCH AD (x/3)" 3x seperti biasa, tapi
+  tidak ada iklan yang muncul. Level genap (Lv 2→3, dst) tetap pakai grain
+  seperti biasa. Iklan kuota/spin/daily TIDAK dilewati — tetap muncul normal.
 
 ## Yang TIDAK dilakukan patch
 
 - Tidak nonton iklan otomatis (kuota telur tetap cuma nambah dari iklan asli).
+  Yang dilewati v1.3 HANYA tampilan iklan untuk upgrade level iklan (upAd);
+  iklan kuota/spin/daily tetap muncul dan tetap harus ditonton seperti biasa.
 - Tidak withdraw, tidak beli upgrade/kendaraan, tidak spin, tidak klaim daily.
 - Tidak mengubah angka panen — jumlah telur hasil panen tetap dihitung server.
 - Tidak menyentuh `MIN_LAP_MS` (batas lap minimum 12 detik).
@@ -61,7 +86,7 @@ dan koneksi server tetap asli.
      melayang **"⚡ Harvest Rally x3 + Auto-Harvest — buka di tab baru"** — tap
      itu. Patch hanya jalan di tab biasa, bukan di iframe.
 4. Kalau berhasil, muncul **banner hijau di atas layar**:
-   `HARVEST RALLY PATCH x3 + AUTO-HARVEST ON aktif (Tampermonkey) — game + save ASLI`
+   `HARVEST RALLY PATCH x3 + AUTO-HARVEST ON + NO-AD UPGRADES aktif (Tampermonkey) — game + save ASLI`
    dan speedometer menunjukkan ~290 km/h (dari normal ~100 km/h).
 
 ## Cara ubah multiplier
@@ -114,6 +139,11 @@ lalu reload tab game. Game kembali 100% normal.
   sudah habis (~24 jam). Minta link game baru dari bot Telegram, seperti OMF.
 - **Lap ditolak / tidak ada grain masuk**: multiplier terlalu tinggi (turunkan
   ke 3 atau 2).
+- **Tap tombol upgrade 3x tapi level tidak naik (v1.3)**: server menolak
+  laporan upAd tanpa iklan (server mengecek lebih dari yang terlihat di kode).
+  Tidak ada yang hilang — level iklan tidak pakai grain. Kabari Alya; untuk
+  sementara naikkan level itu dengan nonton iklan seperti biasa (matikan dulu
+  patchnya, atau tap tombolnya setelah patch dimatikan).
 - **Tombol hijau di Telegram tidak muncul**: pastikan Tampermonkey aktif dan
   script ini Enabled; reload halaman.
 
