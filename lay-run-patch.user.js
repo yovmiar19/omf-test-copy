@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lầy Run — Speed x3.5 + Grip x2.5 + Corner x1.5 + Auto-Harvest
 // @namespace    yovmiar19-lay-run-patch
-// @version      1.5
-// @description  Percepat runner Lầy Run (v1.5 AMAN untuk track ini: lap ~19 dtk Lv0 / ~17 dtk Lv60, di atas lantai server 12 dtk) + panen bao kim cương otomatis saat bao penuh. Track ini LEBIH CEPAT dari Harvest Rally / Voxel Racer / Xe Lăn — JANGAN pakai corner x2/x2.5 di sini (sim 14.34 dtk / 12.75 dtk, bisa ke-reject "too_fast"). v1.5: speed x3.5 + accel x3.5 + mu x2.5 + corner x1.5 → simulasi 19.68 dtk Lv0 / 16.66 dtk Lv60. Jalan di halaman game ASLI (app.bundle.js hasil patch ditempel INLINE di HTML blob, seperti patch Harvest Rally v1.6), jadi tetap nyambung ke server + save asli. Game build 2612092305 (helper at() jadi st()). TIDAK mengubah kuota, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-nonton iklan. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.6
+// @description  Percepat runner Lầy Run (v1.6 AMAN untuk track ini: lap ~19 dtk Lv0 / ~17 dtk Lv60, di atas lantai server 12 dtk) + panen bao kim cương otomatis saat bao penuh. Track ini LEBIH CEPAT dari Harvest Rally / Voxel Racer / Xe Lăn — JANGAN pakai corner x2/x2.5 di sini (sim 14.34 dtk / 12.75 dtk, bisa ke-reject "too_fast"). v1.6: speed x3.5 + accel x3.5 + mu x2.5 + corner x1.5 → simulasi 19.68 dtk Lv0 / 16.66 dtk Lv60. Jalan di halaman game ASLI (app.bundle.js hasil patch ditempel INLINE di HTML blob, seperti patch Harvest Rally v1.6), jadi tetap nyambung ke server + save asli. Game build 2612100718 (helper st() jadi me(), stat Nn() jadi oa(), panen Sa()/pt()/mn()/o jadi ri()/Ce()/qn()/l). v1.5 giveUp diam-diam di build ini karena REPS masih pakai st() — itu kenapa auto-harvest tidak jalan. TIDAK mengubah kuota, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-nonton iklan. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/lay-run/*
 // @run-at       document-start
@@ -13,9 +13,9 @@
   'use strict';
 
   // ===== SETTINGS — EDIT DI SINI =====
-  // Pengali stat runner. v1.5 AMAN (sim track 1341 m, kurva Kn asli):
+  // Pengali stat runner. v1.6 AMAN (sim track 1341 m, kurva Kn asli):
   //   tanpa patch 42.91 dtk Lv0 / 39.24 dtk Lv20
-  //   v1.5 ini    19.68 dtk Lv0 / ~17-18 dtk Lv20 / ~17 dtk Lv40 / 16.66 dtk Lv60
+  //   v1.6 ini    19.68 dtk Lv0 / ~17-18 dtk Lv20 / ~17 dtk Lv40 / 16.66 dtk Lv60
   //   resep sibling (mu x3.5 + corner x2) = 14.34 dtk — TERLALU DEKAT ke lantai
   //   12 dtk; v1.6 sibling (corner x2.5) = 12.75 dtk — BERBAHAYA, lap bisa
   //   ke-reject "too_fast" tanpa koin. JANGAN corner x2/x2.5 di track ini.
@@ -42,11 +42,12 @@
   var embedded = false;
   try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
 
-  // ---- Patch stat: Nn() menghitung stat runner pemain ----
-  // Build 2612092305: helper at() diganti jadi st() (1-exp(-v/m)), angka sama.
-  // maxSpeed:48.5+25*st(e.engine,60), accel:8.5+4*st(e.engine,60),
-  // mu:1.24+.6*st(e.tires,60), corner:.9+.09*st(e.driver,60) — masing-masing
-  // cuma ada 1x di app.bundle.js (diverifikasi di bundle live 2612092305).
+  // ---- Patch stat: oa() menghitung stat runner pemain ----
+  // Build 2612100718: helper st() diganti jadi me() (1-exp(-v/m)), stat
+  // Nn() diganti jadi oa(), angka sama.
+  // maxSpeed:48.5+25*me(t.engine,60), accel:8.5+4*me(t.engine,60),
+  // mu:1.24+.6*me(t.tires,60), corner:.9+.09*me(t.driver,60) — masing-masing
+  // cuma ada 1x di app.bundle.js (diverifikasi di bundle live 2612100718).
   // Stat AI (maxSpeed:48.5, mu:1.24, corner:.9 polos) TIDAK ikut di-patch —
   // AI diskalakan dari stat pemain (maxSpeed x0.74-0.88, mu x0.8-0.88,
   // corner x0.95) jadi pemain tetap nyalip di lurusan.
@@ -54,41 +55,41 @@
   // Ra() (langkah balapan) dan renderer TIDAK disentuh — cap tikungan
   // M=min(E, sqrt(mu*9.8/kv)*corner) baca stat hasil patch.
   var REPS = [
-    ['maxSpeed:48.5+25*st(e.engine,60)',
-     'maxSpeed:(48.5+25*st(e.engine,60))*' + SPEED_MUL],
-    ['accel:8.5+4*st(e.engine,60)',
-     'accel:(8.5+4*st(e.engine,60))*' + SPEED_MUL],
-    ['mu:1.24+.6*st(e.tires,60)',
-     'mu:(1.24+.6*st(e.tires,60))*' + GRIP_MUL],
-    ['corner:.9+.09*st(e.driver,60)',
-     'corner:(.9+.09*st(e.driver,60))*' + CORNER_MUL]
+    ['maxSpeed:48.5+25*me(t.engine,60)',
+     'maxSpeed:(48.5+25*me(t.engine,60))*' + SPEED_MUL],
+    ['accel:8.5+4*me(t.engine,60)',
+     'accel:(8.5+4*me(t.engine,60))*' + SPEED_MUL],
+    ['mu:1.24+.6*me(t.tires,60)',
+     'mu:(1.24+.6*me(t.tires,60))*' + GRIP_MUL],
+    ['corner:.9+.09*me(t.driver,60)',
+     'corner:(.9+.09*me(t.driver,60))*' + CORNER_MUL]
   ];
 
   // ---- Hook + auto-harvest: ditempel di DALAM IIFE bundle (sebelum })(); penutup) ----
-  // app.bundle.js dibungkus IIFE (()=>{...})() — jadi Sa/pt/mn/o/Nn TIDAK
+  // app.bundle.js dibungkus IIFE (()=>{...})() — jadi ri/Ce/qn/l/oa TIDAK
   // ada di window dan hook yang ditempel SETELAH bundle tidak bisa melihat
   // mereka. Hook HARUS disisipkan sebelum })(); terakhir supaya satu scope
   // dengan fungsi game. (patchJs memverifikasi titik sisipnya; kalau
   // struktur bundle berubah, patch menyerah aman / giveUp.)
-  // Sa() = fungsi panen ASLI game (z("harvest",{}) ke server, lalu refresh).
-  // pt() = bao penuh (runLeftMs<=0, runner berhenti / STOP_WHEN_FULL).
-  // mn() = jumlah kim cương di bao saat ini. o = state akun (o.quota).
-  // Poller cuma memanggil Sa() saat pt() DAN mn()>=1 DAN kuota>=0.01 — persis
-  // syarat tombol bao di game ($a(): kalau penuh langsung Sa(), kalau tidak
-  // penuh cek mn()<1 lalu kuota<0.01). Server yang menghitung hasilnya;
+  // ri() = fungsi panen ASLI game (Q("harvest",{}) ke server, lalu refresh).
+  // Ce() = bao penuh (runLeftMs<=0, runner berhenti / STOP_WHEN_FULL).
+  // qn() = jumlah kim cương di bao saat ini. l = state akun (l.quota).
+  // Poller cuma memanggil ri() saat Ce() DAN qn()>=1 DAN kuota>=0.01 — persis
+  // syarat tombol bao di game (li(): kalau penuh langsung ri(), kalau tidak
+  // penuh cek qn()<1 lalu kuota<0.01). Server yang menghitung hasilnya;
   // kalau bao kosong / kuota habis, server menolak sendiri. Tidak ada
   // iklan/withdraw/beli/spin/claim yang disentuh.
   function hookCode() {
     return '\n;window.__LR_PATCH__={mul:' + SPEED_MUL +
       ',autoHarvest:' + (AUTO_HARVEST ? 'true' : 'false') +
       ',lastHarvest:0};' +
-      '\n;window.__LR_DEBUG__={Nn:Nn,getState:function(){return o;},tick:function(){__lrTick();}};' +
+      '\n;window.__LR_DEBUG__={oa:oa,getState:function(){return l;},tick:function(){__lrTick();}};' +
       '\nfunction __lrTick(){try{' +
       'if(!window.__LR_PATCH__.autoHarvest)return;' +
-      'if(typeof o==="undefined"||!o)return;' +
-      'if(typeof Sa==="undefined"||typeof pt==="undefined"||typeof mn==="undefined")return;' +
+      'if(typeof l==="undefined"||!l)return;' +
+      'if(typeof ri==="undefined"||typeof Ce==="undefined"||typeof qn==="undefined")return;' +
       'if(Date.now()-window.__LR_PATCH__.lastHarvest<' + HARVEST_COOLDOWN_MS + ')return;' +
-      'if(pt()&&mn()>=1&&(o.quota||0)>=0.01){window.__LR_PATCH__.lastHarvest=Date.now();Sa();}' +
+      'if(Ce()&&qn()>=1&&(l.quota||0)>=0.01){window.__LR_PATCH__.lastHarvest=Date.now();ri();}' +
       '}catch(e){}}' +
       '\nsetTimeout(__lrTick,15000);' +
       '\nsetInterval(__lrTick,' + HARVEST_POLL_MS + ');';
@@ -123,7 +124,7 @@
     //    blob URL dibuat dokumen asli, dan begitu dokumen asli di-unload
     //    saat location.replace, Chrome MENCABUT blob itu. Inline tidak kena
     //    cabut karena JS-nya jadi bagian dokumen blob itu sendiri. Syarat:
-    //    bundle tidak boleh mengandung literal "</script" (build 2612092305:
+    //    bundle tidak boleh mengandung literal "</script" (build 2612100718:
     //    0 kemunculan, diverifikasi) — kalau update game nanti
     //    memunculkannya, patch menyerah aman (giveUp) supaya game asli
     //    tetap ke-load.
@@ -132,7 +133,7 @@
     if (!tagMatch || countOccurrences(html, tagMatch[0]) !== 1) return null;
     html = html.split(tagMatch[0]).join('<script>\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">LAY RUN PATCH v1.5 SPEED x' + SPEED_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">LAY RUN PATCH v1.6 SPEED x' + SPEED_MUL +
       ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl"></canvas>') !== 1) return null;

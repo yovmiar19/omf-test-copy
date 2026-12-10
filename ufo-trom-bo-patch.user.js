@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99
+// @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99 + Auto-Harvest
 // @namespace    yovmiar19-ufo-trom-bo-patch
-// @version      1.0
-// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-09 22:51 (live, diverifikasi 9 Des 2026). TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.1
+// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-10 01:12 (live, diverifikasi 10 Des 2026). TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ufo-trom-bo/*
 // @run-at       document-start
@@ -25,6 +25,13 @@
   var BANK_TXT = '1e9'; // tampilan di banner/kode — (1e9).toString() = '1000000000', jadi pakai literal ini
   // Kapasitas cargo per trip: 3 -> 99 (lebih sedikit pulang-pergi).
   var CARGO = 99;
+  // Auto-harvest: true = panen otomatis saat ada gem di store (S.store>=1).
+  // Poller cuma memanggil harvest() ASLI game — persis seperti tap tombol
+  // panen manual; server yang menghitung credited-nya. false = mati.
+  var AUTO_HARVEST = true;
+  // Cek kondisi panen tiap 60 detik; panen maksimal 1x per 3 menit.
+  var HARVEST_POLL_MS = 60000;
+  var HARVEST_COOLDOWN_MS = 180000;
   // ================================
 
   // Sudah di dokumen hasil patch (blob) — jangan patch dua kali.
@@ -55,13 +62,45 @@
     return hay.split(needle).length - 1;
   }
 
+  // ---- Hook auto-harvest: ditempel di DALAM IIFE script (sebelum })(); penutup) ----
+  // Inline script game dibungkus IIFE (function(){"use strict";...})() —
+  // jadi harvest()/S TIDAK ada di window dan hook yang ditempel SETELAH
+  // script tidak bisa melihat mereka. Hook HARUS disisipkan sebelum })();
+  // terakhir supaya satu scope dengan fungsi game. (patchJs memverifikasi
+  // titik sisipnya; kalau struktur script berubah, patch menyerah aman /
+  // giveUp.) Poller cuma memanggil harvest() ASLI saat S.store>=1 — persis
+  // tap tombol #harvest manual. harvest() sendiri yang nge-guard (return
+  // kalau store < 0.01 dan tidak ada storeCoin dan store belum penuh) dan
+  // yang nge-post api("harvest") ke server; server yang menghitung credited.
+  // Tidak ada kuota/iklan/swap/withdraw yang disentuh.
+  function hookCode() {
+    return '\n;window.__UFO_PATCH__={autoHarvest:' + (AUTO_HARVEST ? 'true' : 'false') +
+      ',lastHarvest:0};' +
+      '\n;window.__UFO_DEBUG__={getState:function(){return S;},tick:function(){__ufoTick();}};' +
+      '\nfunction __ufoTick(){try{' +
+      'if(!window.__UFO_PATCH__.autoHarvest)return;' +
+      'if(typeof S==="undefined"||!S)return;' +
+      'if(typeof harvest==="undefined")return;' +
+      'if(Date.now()-window.__UFO_PATCH__.lastHarvest<' + HARVEST_COOLDOWN_MS + ')return;' +
+      'if((S.store||0)>=1){window.__UFO_PATCH__.lastHarvest=Date.now();harvest();}' +
+      '}catch(e){}}' +
+      '\nsetTimeout(__ufoTick,15000);' +
+      '\nsetInterval(__ufoTick,' + HARVEST_POLL_MS + ');';
+  }
+
   function patchJs(js) {
     for (var i = 0; i < REPS.length; i++) {
       var oldStr = REPS[i][0];
       if (countOccurrences(js, oldStr) !== 1) return null;
       js = js.split(oldStr).join(REPS[i][1]);
     }
-    return js;
+    // Sisipkan hook DI DALAM IIFE, sebelum })(); penutup terakhir.
+    // Setelah titik itu hanya boleh ada whitespace — kalau tidak, struktur
+    // script berubah dan patch menyerah aman.
+    var closeIdx = js.lastIndexOf('})();');
+    if (closeIdx === -1) return null;
+    if (/\S/.test(js.slice(closeIdx + 5))) return null;
+    return js.slice(0, closeIdx) + hookCode() + js.slice(closeIdx);
   }
 
   function patchHtml(html, patchedJs) {
@@ -86,8 +125,8 @@
     //    API_BASE seperti Harvest Rally. Blob mewarisi origin github.io,
     //    jadi save + localStorage + koneksi server tetap sama.
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.0 GEM x' + GEM_MUL +
-      ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' aktif (Tampermonkey) — game + save ASLI</div>';
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.1 GEM x' + GEM_MUL +
+      ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<div id="app">') !== 1) return null;
     html = html.split('<div id="app">').join(banner + '\n<div id="app">');
     return html;
@@ -108,7 +147,7 @@
     if (!document.body) return;
     var btn = document.createElement('button');
     btn.id = 'ufo-patch-btn';
-    btn.textContent = '⚡ UFO Trộm Bò GEM x' + GEM_MUL + ' — buka di tab baru';
+    btn.textContent = '⚡ UFO Trộm Bò GEM x' + GEM_MUL + ' + Auto-Harvest — buka di tab baru';
     btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;background:#0a0;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:bold 14px sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
     btn.addEventListener('click', function () {
       var w = window.open(location.href, '_blank');
