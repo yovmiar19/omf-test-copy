@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Lầy Run — Speed x3.5 + Grip x2.5 + Corner x1.5 + Auto-Harvest
 // @namespace    yovmiar19-lay-run-patch
-// @version      1.8
-// @description  Percepat runner Lầy Run (v1.8 AMAN untuk track ini: lap ~19 dtk Lv0 / ~17 dtk Lv60, di atas lantai server 12 dtk) + panen bao kim cương otomatis saat bao penuh. Track ini LEBIH CEPAT dari Harvest Rally / Voxel Racer / Xe Lăn — JANGAN pakai corner x2/x2.5 di sini (sim 14.34 dtk / 12.75 dtk, bisa ke-reject "too_fast"). v1.8: speed x3.5 + accel x3.5 + mu x2.5 + corner x1.5 → simulasi 19.68 dtk Lv0 / 16.66 dtk Lv60. Jalan di halaman game ASLI (app.bundle.js hasil patch ditempel INLINE di HTML blob, seperti patch Harvest Rally v1.6), jadi tetap nyambung ke server + save asli. Game build 2612100718 (helper st() jadi me(), stat Nn() jadi oa(), panen Sa()/pt()/mn()/o jadi ri()/Ce()/qn()/l). v1.7 FIX: v1.6 salah baca guard tombol panen — poller menahan harvest saat kuota 0, padahal tombol game (li()) panen langsung saat bao penuh TANPA cek kuota; kuota cuma membatasi MINING, bukan transfer hasil panen. v1.7: bao penuh + isi>=1 → panen, kuota berapapun. v1.8 FIX: cek panen nempel ke Wt() (refresh game tiap 1 dtk) + timer cadangan; banner nunjukin status tick (jam + Ce/qn) biar kelihatan hook-nya hidup atau mati tanpa buka console. TIDAK mengubah kuota, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-nonton iklan. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.9
+// @description  Percepat runner Lầy Run (v1.9 AMAN untuk track ini: lap ~19 dtk Lv0 / ~17 dtk Lv60, di atas lantai server 12 dtk) + panen bao kim cương otomatis saat bao penuh. Track ini LEBIH CEPAT dari Harvest Rally / Voxel Racer / Xe Lăn — JANGAN pakai corner x2/x2.5 di sini (sim 14.34 dtk / 12.75 dtk, bisa ke-reject "too_fast"). v1.9: speed x3.5 + accel x3.5 + mu x2.5 + corner x1.5 → simulasi 19.68 dtk Lv0 / 16.66 dtk Lv60. Jalan di halaman game ASLI (app.bundle.js hasil patch ditempel INLINE di HTML blob, seperti patch Harvest Rally v1.6), jadi tetap nyambung ke server + save asli. Game build 2612100718 (helper st() jadi me(), stat Nn() jadi oa(), panen Sa()/pt()/mn()/o jadi ri()/Ce()/qn()/l). v1.7 FIX: v1.6 salah baca guard tombol panen — poller menahan harvest saat kuota 0, padahal tombol game (li()) panen langsung saat bao penuh TANPA cek kuota; kuota cuma membatasi MINING, bukan transfer hasil panen. v1.7: bao penuh + isi>=1 → panen, kuota berapapun. v1.8 FIX: cek panen nempel ke Wt() (refresh game tiap 1 dtk) + timer cadangan; banner nunjukin status tick (jam + Ce/qn) biar kelihatan hook-nya hidup atau mati tanpa buka console. v1.9 FIX: v1.7/v1.8 MASIH salah — poller minta Ce() DAN qn()>=1, padahal tombol (li()) panen saat Ce() saja TANPA cek isi; qn() dibatasi kuota (min(..., quota||0)) jadi dengan kuota 0 qn SELALU 0 dan poller tidak pernah bisa jalan (screenshot produksi 10 Des 18:01: Ce=1 qn=0.0, tick() manual pun diam). v1.9: bao penuh → panen, titik. TIDAK mengubah kuota, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK auto-nonton iklan. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/lay-run/*
 // @run-at       document-start
@@ -82,16 +82,15 @@
   // ri() = fungsi panen ASLI game (Q("harvest",{}) ke server, lalu refresh).
   // Ce() = bao penuh (runLeftMs<=0, runner berhenti / STOP_WHEN_FULL).
   // qn() = jumlah kim cương di bao saat ini. l = state akun (l.quota).
-  // Poller memanggil ri() saat Ce() DAN qn()>=1 — PERSIS guard tombol bao
-  // di game (li(): kalau penuh langsung ri() TANPA cek kuota; cek kuota
-  // (l.quota||0)<.01 cuma berlaku kalau bao TIDAK penuh). v1.6 salah
-  // menambahkan syarat kuota>=0.01 ke kasus bao penuh, jadi dengan kuota 0
-  // runner istirahat selamanya padahal bao sudah penuh — itu bug yang
-  // dilaporkan Yovmi 10 Des 2026 09:15 WIB (screenshot: SACK FULL + GEM
-  // QUOTA 0). Kuota membatasi MINING (isi bao), bukan transfer hasil panen
-  // yang sudah ditambang. Server yang menghitung hasilnya; kalau bao kosong,
-  // server menolak sendiri. Tidak ada iklan/withdraw/beli/spin/claim yang
-  // disentuh.
+  // Poller memanggil ri() saat Ce() SAJA — PERSIS cabang pertama tombol
+  // bao di game (li(): kalau penuh langsung ri() TANPA cek kuota dan TANPA
+  // cek isi). v1.7/v1.8 salah menambah syarat qn()>=1: qn() = isi bao yang
+  // dibatasi kuota (min(..., quota||0)), jadi dengan kuota 0 qn SELALU 0
+  // dan poller tidak pernah jalan — terbukti screenshot produksi 10 Des
+  // 2026 18:01 WIB (Ce=1 qn=0.0, __LR_DEBUG__.tick() manual pun diam).
+  // v1.9: hapus syarat qn, bao penuh → panen. Server yang menghitung
+  // hasilnya; kalau bao kosong, server menolak sendiri. Tidak ada
+  // iklan/withdraw/beli/spin/claim yang disentuh.
   function hookCode() {
     return '\n;window.__LR_PATCH__={mul:' + SPEED_MUL +
       ',autoHarvest:' + (AUTO_HARVEST ? 'true' : 'false') +
@@ -103,7 +102,7 @@
       'if(typeof l==="undefined"||!l){__lrDbg("menunggu state");return;}' +
       'if(typeof ri==="undefined"||typeof Ce==="undefined"||typeof qn==="undefined")return;' +
       'if(Date.now()-window.__LR_PATCH__.lastHarvest<' + HARVEST_COOLDOWN_MS + '){__lrDbg("cooldown");return;}' +
-      'if(Ce()&&qn()>=1){window.__LR_PATCH__.lastHarvest=Date.now();ri();__lrDbg("PANEN");}else{__lrDbg("Ce="+(Ce()?1:0)+" qn="+qn().toFixed(1));}' +
+      'if(Ce()){window.__LR_PATCH__.lastHarvest=Date.now();ri();__lrDbg("PANEN");}else{__lrDbg("Ce="+(Ce()?1:0)+" qn="+qn().toFixed(1));}' +
       '}catch(e){}}' +
       '\nfunction __lrDbg(s){try{var d=document.getElementById("lr-dbg");if(d){var t=new Date();d.textContent="tick "+t.getHours()+":"+("0"+t.getMinutes()).slice(-2)+":"+("0"+t.getSeconds()).slice(-2)+" | "+s;}}catch(e){}}' +
       '\nsetTimeout(__lrTick,15000);' +
@@ -148,7 +147,7 @@
     if (!tagMatch || countOccurrences(html, tagMatch[0]) !== 1) return null;
     html = html.split(tagMatch[0]).join('<script>\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">LAY RUN PATCH v1.8 SPEED x' + SPEED_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">LAY RUN PATCH v1.9 SPEED x' + SPEED_MUL +
       ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI<br><span id="lr-dbg" style="font-weight:normal;font-size:11px">memuat…</span></div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl"></canvas>') !== 1) return null;
