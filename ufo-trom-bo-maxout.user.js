@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         UFO Trộm Bò — Max-Out localStorage (otomatis)
 // @namespace    yovmiar19-ufo-trom-bo-maxout
-// @version      1.0
-// @description  Terapkan max-out localStorage UFO Trộm Bò OTOMATIS tiap halaman dimuat: coin 999.999.999, upgrade speed/beam 500 + cargo/value 100, semua map m1-m11 kebuka, map m11 aktif. Tidak menyentuh gems/store (percuma online — server menimpa/membatasi keduanya tiap sync). Logika sama persis dengan snippet console yang sudah diverifikasi terhadap parse() asli game live v12-09 22:51. Efek: laju gem 3x (~89/jam vs ~30), server tidak bisa mendeteksi/membatalkan (server tidak pernah melihat coin/lv/map). Batas tetap kuota iklan (~714 gems/hari butuh ~150 iklan/hari). Jalan di halaman game ASLI (bukan blob), jadi tetap nyambung ke server + save asli. TIDAK mengubah kuota, TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan.
+// @version      1.1
+// @description  Terapkan max-out localStorage UFO Trộm Bò OTOMATIS tiap halaman dimuat: coin 999.999.999, upgrade speed/beam 500 + cargo/value 100, semua map m1-m11 kebuka, map m11 aktif. Tidak menyentuh gems/store (percuma online — server menimpa/membatasi keduanya tiap sync). Logika sama persis dengan snippet console yang sudah diverifikasi terhadap parse() asli game live. v1.1: set m2: true — parse() v12-11 me-reset store jadi 0 kalau save tidak punya m2. Efek: laju gem 3.45x (~7,2/jam vs ~2,1), server tidak bisa mendeteksi/membatalkan (server tidak pernah melihat coin/lv/map). Batas tetap kuota iklan (~714 gems/hari butuh ~150 iklan/hari). Jalan di halaman game ASLI (bukan blob), jadi tetap nyambung ke server + save asli. TIDAK mengubah kuota, TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ufo-trom-bo/*
 // @run-at       document-start
@@ -33,6 +33,10 @@
         s.lv = { speed: MAX_LV.speed, beam: MAX_LV.beam, cargo: MAX_LV.cargo, value: MAX_LV.value };
         s.maps = ALL_MAPS.slice();
         s.map = ACTIVE_MAP;
+        // v12-11: parse() game me-reset store jadi 0 kalau save tidak
+        // punya m2: true (migrasi m2). Set flag-nya supaya store yang
+        // dipertahankan tidak hilang saat game load berikutnya.
+        s.m2 = true;
         s.savedAt = Date.now();
         // Field lain dipertahankan apa adanya (gems, store, streak,
         // alamat TON, dsb.) — TIDAK disentuh gems/store.

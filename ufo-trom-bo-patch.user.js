@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99 + Auto-Harvest
 // @namespace    yovmiar19-ufo-trom-bo-patch
-// @version      1.1
-// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-10 01:12 (live, diverifikasi 10 Des 2026). TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.2
+// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-11 00:02 (live, diverifikasi 11 Des 2026). v1.2: dev tulis ulang formula gemPerSec (FREE_GEM_DAY) — REP v1.1 0x di build baru → giveUp; v1.2 pakai formula baru. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ufo-trom-bo/*
 // @run-at       document-start
@@ -43,15 +43,17 @@
   try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
 
   // ---- Patch laju gem ----
-  // gemPerSec (app.js live ~l.590): seluruh return arrow function dibungkus
+  // gemPerSec (live ~l.1029): seluruh return arrow function dibungkus
   // kurung lalu dikali GEM_MUL. Satu-satunya kemunculan (diverifikasi).
-  // gemBank (live ~l.1489): cap `ps * 120` -> `ps * 1e9`.
-  // capacity (live ~l.586): `() => 3` -> `() => 99`.
+  // v1.2: formula ditulis ulang dev (dulu GEM_DAY_ADS*adQ()/GEM_DAY_HOURS,
+  // sekarang FREE_GEM_DAY + vipBonusDay() / 86400 + super adQ()/SUPER_SECONDS).
+  // gemBank (live ~l.1919): cap `ps * 120` -> `ps * 1e9`.
+  // capacity (live ~l.1002): `() => 3` -> `() => 99`.
   // SENGAJA tidak di-patch: validasi kuota/iklan, jumlah harvest, swap,
   // withdraw, dan steal-count (leaderboard, paling gampang kedeteksi).
   var REPS = [
-    ['const gemPerSec = (noSuper) => CONFIG.GEM_DAY_ADS * adQ() * gemMulV() / (CONFIG.GEM_DAY_HOURS * 3600) * gemUpMul() * (CONFIG.VIP_GEM_SPEED[vipLv()] || 1) * (!noSuper && superOn() ? 2 : 1);',
-     'const gemPerSec = (noSuper) => (CONFIG.GEM_DAY_ADS * adQ() * gemMulV() / (CONFIG.GEM_DAY_HOURS * 3600) * gemUpMul() * (CONFIG.VIP_GEM_SPEED[vipLv()] || 1) * (!noSuper && superOn() ? 2 : 1)) * ' + GEM_MUL + ';'],
+    ['const gemPerSec = (noSuper) => (CONFIG.FREE_GEM_DAY * gemUpMul() * (CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + vipBonusDay()) * gemMulV() / 86400 + (!noSuper && superOn() ? adQ() / CONFIG.SUPER_SECONDS : 0);',
+     'const gemPerSec = (noSuper) => ((CONFIG.FREE_GEM_DAY * gemUpMul() * (CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + vipBonusDay()) * gemMulV() / 86400 + (!noSuper && superOn() ? adQ() / CONFIG.SUPER_SECONDS : 0)) * ' + GEM_MUL + ';'],
     ['gemBank = Math.min(gemBank + Math.max(0, now - gemBankT) / 1e3 * ps, ps * 120);',
      'gemBank = Math.min(gemBank + Math.max(0, now - gemBankT) / 1e3 * ps, ps * ' + BANK_TXT + ');'],
     ['const capacity = () => 3;',
@@ -125,7 +127,7 @@
     //    API_BASE seperti Harvest Rally. Blob mewarisi origin github.io,
     //    jadi save + localStorage + koneksi server tetap sama.
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.1 GEM x' + GEM_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.2 GEM x' + GEM_MUL +
       ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<div id="app">') !== 1) return null;
     html = html.split('<div id="app">').join(banner + '\n<div id="app">');

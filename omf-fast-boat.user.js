@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Old Man Fishing — Fast Boat x10 (TEST)
 // @namespace    yovmiar19-omf-fastboat
-// @version      1.5
-// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x + semua upgrade Lv999 + semua map sampai Legendary Ocean (m11) + biaya/harga 0 — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server (kuota cuma nambah dari iklan asli yang ditonton). Map terbaik menaikkan pengali panen sampai 1,5x per kuota — tapi kuotanya sendiri tetap harus dari iklan asli.
+// @version      1.6
+// @description  Percepat kapal game Ông Lão Câu Cá (Old Man Fishing) 10x + semua upgrade Lv999 + semua map sampai Legendary Ocean (m11) + biaya/harga 0 — jalan di halaman game ASLI, jadi tetap nyambung ke server + save asli. Game v12-11 08:37 (live, diverifikasi 11 Des 2026). v1.6: dev rebuild — cost() ditulis ulang (cabang soft-cap buat speed/beam, pertumbuhan gem di atas level lunak), pola lama 0x jadi REP diganti ke blok baru; bypass iklan v1.5 DIHAPUS karena di build baru needAd() selalu false (cabang iklan di buy() sudah mati — upgrade di game baru cuma butuh koin, dan biaya 0 dari patch bikin gratis). TIDAK mengubah panen, kuota, atau gem: panen tetap pakai kode game dan tetap dibatasi kuota iklan server (kuota cuma nambah dari iklan asli yang ditonton). Map terbaik menaikkan pengali panen sampai 1,5x per kuota — tapi kuotanya sendiri tetap harus dari iklan asli.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ong-lao-cau-ca/*
 // @run-at       document-start
@@ -33,15 +33,19 @@
      'const want = 12;'],
     ['spawnT = rnd(0.6, 1.6);',
      'spawnT = rnd(0.2, 0.6);'],
-    // Upgrade tanpa iklan: baris ini cuma ada di buy() (1x di file) — tombol
-    // upgrade lain (kuota +4.76, X2, super, tas coin) tetap pakai iklan asli.
-    // Dengan ini, tap tombol upgrade 3x (progress lokal 1/3, 2/3, 3/3) = naik
-    // 1 level, tanpa iklan diputar. Level cuma lokal; gem tetap dibatasi kuota.
-    ['if (!await showAd()) return;',
-     'if (false) return;'],
     // Semua upgrade gratis (biaya koin = 0) + semua map gratis (harga = 0).
     // cost() cuma dipakai buy() upgrade; harga map cuma dipakai beli map.
-    ['const cost = (k) => Math.floor(UP_COST_MULT * UPS[k].base * Math.pow(UPS[k].grow, S.lv[k]));',
+    // v1.6: dev menulis ulang cost() di build v12-11 08:37 — dari one-liner
+    // jadi blok dengan cabang soft-cap buat speed/beam (di atas
+    // CONFIG.UP_SOFT_LV pertumbuhannya pakai UP_GROW_GEM/UP_GROW_HARD).
+    // Pola v1.5 jadi 0x; REP ini memakai blok baru persis seperti di file
+    // live (1x, diverifikasi 11 Des 2026).
+    // Bypass iklan v1.5 (if (!await showAd()) return; -> if (false) return;)
+    // DIHAPUS di v1.6: polanya 0x di build baru DAN sudah tidak diperlukan —
+    // di build baru `const needAd = (k) => false;` sehingga cabang iklan di
+    // buy() tidak pernah jalan; upgrade di game baru cuma butuh koin, dan
+    // cost 0 dari patch ini bikin tap upgrade langsung naik level.
+    ['const cost = (k) => {\n    const l = S.lv[k];\n    if (k === "speed" || k === "beam") {\n      const a = Math.min(l, CONFIG.UP_SOFT_LV), b = Math.max(0, l - CONFIG.UP_SOFT_LV);\n      return Math.floor(Math.min(1e300, UP_COST_MULT * UPS[k].base * Math.pow(CONFIG.UP_GROW_GEM, a) * Math.pow(CONFIG.UP_GROW_HARD, b)));\n    }\n    return Math.floor(UP_COST_MULT * UPS[k].base * Math.pow(UPS[k].grow, l));\n  };',
      'const cost = (k) => 0;'],
     ['price: 5e3', 'price: 0'],
     ['price: 25e3', 'price: 0'],
@@ -64,7 +68,7 @@
     ['S = s;',
      'S = s;\n      S.lv = {speed: Math.max(S.lv.speed, 999), beam: Math.max(S.lv.beam, 999), cargo: Math.max(S.lv.cargo, 999), value: Math.max(S.lv.value, 999)};\n      S.maps = [...new Set([...(S.maps || []), "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11"])];\n      S.map = "m11";'],
     ['<body>\n<div id="app">',
-     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 + MAX LV999 + LEGENDARY OCEAN aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
+     '<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">FAST BOAT x10 v1.6 + MAX LV999 + LEGENDARY OCEAN aktif (Tampermonkey) — game + save ASLI</div>\n<div id="app">']
   ];
 
   function countOccurrences(hay, needle) {
