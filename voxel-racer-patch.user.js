@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Voxel Racer — Speed x3.5 + Grip x3.5 + Corner x2 + Auto-Harvest
+// @name         Voxel Racer — Speed x3.5 + Grip x3.5 + Corner x2 + Nitro ∞ + Auto-Harvest
 // @namespace    yovmiar19-voxel-racer-patch
-// @version      1.6
-// @description  Percepat mobil Voxel Racer (speed x3.5 + grip x3.5 + corner x2) + panen kim cương otomatis saat ada isi kho DAN kuota >= 0.01. Game tolak lap di bawah 12 dtk (MIN_LAP_MS), jadi JANGAN corner 3.5x — target ~15-16 dtk/lap (sim: 15.4 dtk bersih / 15.9 dtk lawan AI), margin ~3.4 dtk di atas lantai 12 dtk. v1.6 = perbaikan simbol saja sesudah dev rebuild game (build 12-11 15:43): objek game w->k (w sekarang GAME_CONFIG!), handler panen re->Ge (re sekarang needAdUp dari economy.js), isi kho kt->gt, buffedStats xe->tn; nama simbol sekarang DICARI dari bundle live + diverifikasi silang, bukan di-hardcode. Pengali TIDAK berubah — corner tetap x2 (x2.5 BUKAN v1.6 ini; itu calon v1.7 HANYA jika lap produksi ternyata >=17 dtk, sim x2.5 14.0-14.3 dtk terlalu dekat ke lantai 12 dtk). Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, import economy.js/game.js ditulis ulang ke URL absolut Worker) jadi tetap nyambung ke server + save asli. config.js ikut ditempel inline supaya iklan AdsGram/Monetag (kuota) tetap jalan di blob, DAN API_BASE dipaksa absolut ke Worker karena URL relatif tidak bisa di-resolve dari dokumen blob (tanpa ini game tidak dapat state server sama sekali). Game build 12-11 15:43 (VR_BUILD). TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK bypass iklan, TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.7
+// @description  Percepat mobil Voxel Racer (speed x3.5 + grip x3.5 + corner x2) + panen kim cương otomatis saat ada isi kho DAN kuota >= 0.01. Game tolak lap di bawah 12 dtk (MIN_LAP_MS), jadi JANGAN corner 3.5x — target ~15-16 dtk/lap (sim: 15.4 dtk bersih / 15.9 dtk lawan AI), margin ~3.4 dtk di atas lantai 12 dtk. v1.7 (12 Des 2026): TAMBAH nitro — nitroCount=99 + infiniteNitro=true di wrapper setStats yang sama (nitro = maxSpeed x1.3 + accel x1.8, auto-fire di lurusan, estimasi lap lebih cepat 1-2 dtk). PERINGATAN: lap produksi v1.6 belum terukur; kalau lap turun di bawah ~13 dtk, lap bisa ditolak server (too_fast, lantai MIN_LAP_MS 12 dtk) — kalau itu terjadi, rollback ke v1.6 / matikan nitro. v1.6 = perbaikan simbol saja sesudah dev rebuild game (build 12-11 15:43): objek game w->k (w sekarang GAME_CONFIG!), handler panen re->Ge (re sekarang needAdUp dari economy.js), isi kho kt->gt, buffedStats xe->tn; nama simbol sekarang DICARI dari bundle live + diverifikasi silang, bukan di-hardcode. Pengali TIDAK berubah — corner tetap x2 (x2.5 BUKAN v1.6 ini; itu calon v1.7 HANYA jika lap produksi ternyata >=17 dtk, sim x2.5 14.0-14.3 dtk terlalu dekat ke lantai 12 dtk). Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, import economy.js/game.js ditulis ulang ke URL absolut Worker) jadi tetap nyambung ke server + save asli. config.js ikut ditempel inline supaya iklan AdsGram/Monetag (kuota) tetap jalan di blob, DAN API_BASE dipaksa absolut ke Worker karena URL relatif tidak bisa di-resolve dari dokumen blob (tanpa ini game tidak dapat state server sama sekali). Game build 12-11 15:43 (VR_BUILD). TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK bypass iklan, TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://voxel-racer.loankoko9988.workers.dev/*
 // @run-at       document-start
@@ -30,7 +30,9 @@
   // v1.6 cuma perbaikan simbol sesudah dev rebuild 11 Des.
   var SPEED_MUL = 3.5;
   var GRIP_MUL = 3.5;   // mu (grip tikungan)
-  var CORNER_MUL = 2;   // corner (faktor tikungan) — tetap 2x di v1.6.
+  var CORNER_MUL = 2;   // corner (faktor tikungan) — tetap 2x di v1.7.
+  // v1.7: nitroCount=99 + infiniteNitro=true (di wrapper setStats).
+  // PERINGATAN: kalau lap < ~13 dtk, server bisa tolak (too_fast) — rollback.
   // Auto-harvest: true = panen otomatis saat isi kho >= 1 DAN kuota >= 0.01.
   // false = mati, kecepatan saja yang aktif.
   var AUTO_HARVEST = true;
@@ -147,7 +149,7 @@
       ['from"./game.js"', 'from"' + WORKER + '/game.js"'],
       // Wrapper stat di call site setStats (satu-satunya pemakaian buffedStats()).
       [sym.game + '.setStats(e)',
-       sym.game + '.setStats((e.maxSpeed*=' + SPEED_MUL + ',e.accel*=' + SPEED_MUL + ',e.mu*=' + GRIP_MUL + ',e.corner*=' + CORNER_MUL + ',e))']
+       sym.game + '.setStats((e.maxSpeed*=' + SPEED_MUL + ',e.accel*=' + SPEED_MUL + ',e.mu*=' + GRIP_MUL + ',e.corner*=' + CORNER_MUL + ',e.nitroCount=99,e.infiniteNitro=true,e))']
     ];
     for (var i = 0; i < reps.length; i++) {
       var oldStr = reps[i][0];
@@ -179,8 +181,8 @@
     if (countOccurrences(html, tagOld) !== 1) return null;
     html = html.split(tagOld).join('<script>\n' + configInline + '\n</script>\n<script type="module">\n' + patchedJs + '\n</script>');
     // 2) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">VOXEL RACER PATCH v1.6 SPEED x' + SPEED_MUL +
-      ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">VOXEL RACER PATCH v1.7 SPEED x' + SPEED_MUL +
+      ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' + NITRO ∞ + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body><canvas id="gl"></canvas>') !== 1) return null;
     html = html.split('<body><canvas id="gl"></canvas>').join('<body>\n' + banner + '\n<canvas id="gl"></canvas>');
@@ -202,7 +204,7 @@
     if (!document.body) return;
     var btn = document.createElement('button');
     btn.id = 'vr-patch-btn';
-    btn.textContent = '⚡ Voxel Racer x' + SPEED_MUL + ' + Auto-Harvest — buka di tab baru';
+    btn.textContent = '⚡ Voxel Racer x' + SPEED_MUL + ' + Nitro ∞ + Auto-Harvest — buka di tab baru';
     btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;background:#0a0;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:bold 14px sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
     btn.addEventListener('click', function () {
       var w = window.open(location.href, '_blank');
