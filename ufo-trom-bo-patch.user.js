@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99 + Auto-Harvest
+// @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99 + Fly x3 + Auto-Harvest
 // @namespace    yovmiar19-ufo-trom-bo-patch
-// @version      1.3
-// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-11 00:02 (live, diverifikasi 11 Des 2026). v1.3 (12 Des 2026): dev tambah guard !S.superNoGem di formula gemPerSec — anchor v1.2 0x di build baru → giveUp; v1.3 pakai formula baru, multiplier sama. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.4
+// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-11 00:02 (live, diverifikasi 11 Des 2026). v1.3 (12 Des 2026): dev tambah guard !S.superNoGem di formula gemPerSec — anchor v1.2 0x di build baru → giveUp; v1.3 pakai formula baru, multiplier sama. v1.4 (12 Des 2026): TAMBAH kecepatan GERAKAN UFO x3 (flySpeed 70 -> 210 px/dtk sebelum multiplier upgrade/turbo/super) atas permintaan Yovmi — gerakan terasa lambat; x3 dipilih supaya UFO tetap mulus berhenti di target (moveTo meredam kecepatan dekat target) dan tidak menabrak logika beam/return. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ufo-trom-bo/*
 // @run-at       document-start
@@ -18,6 +18,13 @@
   // dibatasi kuota iklan (~714 gems/hari di mult 1.0) — patch ini cuma
   // mempercepat pengurasan kuota, bukan menambah kuota.
   var GEM_MUL = 50;
+  // Pengali kecepatan GERAKAN/terbang UFO (flySpeed). Basis game 70 px/dtk
+  // (sebelum multiplier upgrade speed/turbo/super). x3 = 210 px/dtk basis:
+  // terasa jauh lebih gesit menyeberangi layar, tapi moveTo() game meredam
+  // kecepatan saat dekat target (min(sp, d*3) + smoothing dt*6), jadi UFO
+  // tetap berhenti mulus di hewan/beam/tàu mẹ dan tidak overshoot liar.
+  // TIDAK mengubah kecepatan angkat beam (beamPower) — itu terpisah.
+  var FLY_MUL = 3;
   // Kapasitas bank gem per tangkapan: ps*120 (120 detik) -> ps*1e9
   // (praktis tanpa batas) supaya UFO tidak berhenti nabung antar
   // tangkapan.
@@ -57,7 +64,11 @@
     ['gemBank = Math.min(gemBank + Math.max(0, now - gemBankT) / 1e3 * ps, ps * 120);',
      'gemBank = Math.min(gemBank + Math.max(0, now - gemBankT) / 1e3 * ps, ps * ' + BANK_TXT + ');'],
     ['const capacity = () => 3;',
-     'const capacity = () => ' + CARGO + ';']
+     'const capacity = () => ' + CARGO + ';'],
+    // flySpeed (live ~l.774): kecepatan terbang UFO, satu-satunya definisi;
+    // dipakai moveTo() untuk semua gerakan (seek/beam/return). Dikali FLY_MUL.
+    ['const flySpeed = () => 70 * spdMul(S.lv.speed) * (turbo > 0 ? 1.4 : 1) * (superOn() ? 2 : 1);',
+     'const flySpeed = () => 70 * spdMul(S.lv.speed) * (turbo > 0 ? 1.4 : 1) * (superOn() ? 2 : 1) * ' + FLY_MUL + ';']
   ];
 
   function countOccurrences(hay, needle) {
@@ -127,8 +138,8 @@
     //    API_BASE seperti Harvest Rally. Blob mewarisi origin github.io,
     //    jadi save + localStorage + koneksi server tetap sama.
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.3 GEM x' + GEM_MUL +
-      ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.4 GEM x' + GEM_MUL +
+      ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + FLY x' + FLY_MUL + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<div id="app">') !== 1) return null;
     html = html.split('<div id="app">').join(banner + '\n<div id="app">');
     return html;
@@ -149,7 +160,7 @@
     if (!document.body) return;
     var btn = document.createElement('button');
     btn.id = 'ufo-patch-btn';
-    btn.textContent = '⚡ UFO Trộm Bò GEM x' + GEM_MUL + ' + Auto-Harvest — buka di tab baru';
+    btn.textContent = '⚡ UFO Trộm Bò GEM x' + GEM_MUL + ' + Fly x' + FLY_MUL + ' + Auto-Harvest — buka di tab baru';
     btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;background:#0a0;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:bold 14px sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)';
     btn.addEventListener('click', function () {
       var w = window.open(location.href, '_blank');
