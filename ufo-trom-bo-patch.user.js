@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99 + Fly x3 + Auto-Harvest
+// @name         UFO Trộm Bò — Gem x50 + Bank x1e9 + Cargo x99 + Fly x12 + Auto-Harvest
 // @namespace    yovmiar19-ufo-trom-bo-patch
 // @version      1.4
-// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-11 00:02 (live, diverifikasi 11 Des 2026). v1.3 (12 Des 2026): dev tambah guard !S.superNoGem di formula gemPerSec — anchor v1.2 0x di build baru → giveUp; v1.3 pakai formula baru, multiplier sama. v1.4 (12 Des 2026): TAMBAH kecepatan GERAKAN UFO x3 (flySpeed 70 -> 210 px/dtk sebelum multiplier upgrade/turbo/super) atas permintaan Yovmi — gerakan terasa lambat; x3 dipilih supaya UFO tetap mulus berhenti di target (moveTo meredam kecepatan dekat target) dan tidak menabrak logika beam/return. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
+// @description  Percepat UFO Trộm Bò: gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99, jadi kuota harian terkuras dalam hitungan menit per harvest (bukan 8-24 jam main). v1.1 TAMBAH auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat S.store >= 1 (maks 1x per 3 menit), jadi tidak perlu tap tombol panen manual. Jalan di halaman game ASLI (inline script hasil patch ditempel di HTML blob, seperti patch OMF v1.5 / Harvest Rally), jadi tetap nyambung ke server + save asli. Game v12-11 00:02 (live, diverifikasi 11 Des 2026). v1.3 (12 Des 2026): dev tambah guard !S.superNoGem di formula gemPerSec — anchor v1.2 0x di build baru → giveUp; v1.3 pakai formula baru, multiplier sama. v1.4 (12 Des 2026): TAMBAH kecepatan GERAKAN UFO x3. v1.5 (12 Des 2026): FLY_MUL 3 -> 12 (flySpeed 70 -> 840 px/dtk basis) atas permintaan Yovmi — x3 masih terasa lambat; moveTo meredam kecepatan dekat target (min(sp, d*3) + smoothing) jadi UFO tetap berhenti mulus tanpa overshoot. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw, TIDAK auto-beli, TIDAK bypass iklan (server cuma kredit iklan setelah callback AdsGram / postback Monetag — verified live). Peringatan: server membalas harvest dengan `credited` — kalau `credited` berulang kali jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch ini kurang efektif; fallback-nya max-out localStorage (snippet terpisah). Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/ufo-trom-bo/*
 // @run-at       document-start
@@ -24,7 +24,7 @@
   // kecepatan saat dekat target (min(sp, d*3) + smoothing dt*6), jadi UFO
   // tetap berhenti mulus di hewan/beam/tàu mẹ dan tidak overshoot liar.
   // TIDAK mengubah kecepatan angkat beam (beamPower) — itu terpisah.
-  var FLY_MUL = 3;
+  var FLY_MUL = 12;
   // Kapasitas bank gem per tangkapan: ps*120 (120 detik) -> ps*1e9
   // (praktis tanpa batas) supaya UFO tidak berhenti nabung antar
   // tangkapan.
@@ -138,7 +138,7 @@
     //    API_BASE seperti Harvest Rally. Blob mewarisi origin github.io,
     //    jadi save + localStorage + koneksi server tetap sama.
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.4 GEM x' + GEM_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">UFO TRỘM BÒ PATCH v1.5 GEM x' + GEM_MUL +
       ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + FLY x' + FLY_MUL + ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<div id="app">') !== 1) return null;
     html = html.split('<div id="app">').join(banner + '\n<div id="app">');
