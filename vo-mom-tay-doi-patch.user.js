@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         Võ Mồm Tay Đôi — Gem x50 + Bank x1e9 + Cargo x99 + Fly/Beam x12 + Auto-Harvest
 // @namespace    yovmiar19-vo-mom-tay-doi-patch
-// @version      1.0
-// @description  Võ Mồm Tay Đôi (idle karaoke/live, mesin sama UFO Trộm Bò): gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99 + kecepatan gerak (flySpeed) x12 + kecepatan tarik/KO (beamPower) x12, jadi kuota Ngọc harian terkuras dalam hitungan menit per harvest. Auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat kho phòng Live PENUH (karakter berhenti/istirahat) atau ada isi + kuota (maks 1x per 3 menit, tanpa iklan). v1.0 (12 Des 2026, domain ditemukan dari pola workers.dev loankoko9988, title cocok screenshot Yovmi). Jalan di halaman game ASLI (HTML satu file hasil patch anchor ditempel sebagai blob, aset dibuat absolut ke Worker, API_URL sudah absolut) jadi tetap nyambung server + save asli. Game build v12-11 14:50. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw/beli, TIDAK bypass iklan (server kredit iklan setelah callback AdsGram/Monetag), TIDAK falsifikasi laporan ke server. Peringatan sama UFO: server membalas harvest dengan credited — kalau credited berulang jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch kurang efektif. Iklan X2 COIN/SIÊU TỐC/TÚI COIN/daily TETAP jalan normal.
+// @version      1.1
+// @description  Võ Mồm Tay Đôi (idle karaoke/live, mesin sama UFO Trộm Bò): gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99 + kecepatan gerak (flySpeed) x12 + kecepatan tarik/KO (beamPower) x12, jadi kuota Ngọc harian terkuras dalam hitungan menit per harvest. Auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat kho phòng Live PENUH (karakter berhenti/istirahat) atau ada isi + kuota (maks 1x per 3 menit, tanpa iklan). v1.1 (12 Des 2026: tambah @match github.io — bot ternyata memuat game dari loankoko9988-pixel.github.io/vo-mom-tay-doi/, bundle byte-identik dengan workers.dev, API_URL absolut ke Worker; v1.0 domain dari pola workers.dev). Jalan di halaman game ASLI (HTML satu file hasil patch anchor ditempel sebagai blob, aset dibuat absolut ke Worker, API_URL sudah absolut) jadi tetap nyambung server + save asli. Game build v12-11 14:50. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw/beli, TIDAK bypass iklan (server kredit iklan setelah callback AdsGram/Monetag), TIDAK falsifikasi laporan ke server. Peringatan sama UFO: server membalas harvest dengan credited — kalau credited berulang jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch kurang efektif. Iklan X2 COIN/SIÊU TỐC/TÚI COIN/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://vo-mom-tay-doi.loankoko9988.workers.dev/*
+// @match        https://loankoko9988-pixel.github.io/vo-mom-tay-doi/*
 // @run-at       document-start
 // @grant        none
 // ==/UserScript==
@@ -82,7 +83,7 @@
     if (countOccurrences(html, 'async function harvest(auto) {') !== 1) return null;
     if (countOccurrences(html, 'const storeFull = () => storeLeft() <= 0;') !== 1) return null;
     // Banner penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">VÕ MỒM TAY ĐÔI PATCH v1.0 GEM x' + GEM_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">VÕ MỒM TAY ĐÔI PATCH v1.1 GEM x' + GEM_MUL +
       ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + FLY x' + FLY_MUL + ' + BEAM x' + BEAM_MUL +
       ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>') !== 1) return null;
