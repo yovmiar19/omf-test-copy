@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Harvest Rally — Speed x3.5 + Grip TEST + Auto-Harvest
 // @namespace    yovmiar19-harvest-rally-patch
-// @version      1.8
-// @description  Percepat mobil Harvest Rally (v1.6 jalan di produksi: lap 17 dtk; game tolak lap di bawah 12 dtk, kalau ada lap ke-reject balik ke corner 2x) + panen telur otomatis saat ada telur di storage. v1.8: GAME REBUILD 11 Des — simbol ganti nama lagi (js→Js, xo→wo, Id→Gu, ao→ho, state C→A, API Pe→we); angka stat + MIN_LAP_MS 12 dtk TIDAK berubah. v1.7 gagal total di build baru (0/4 REPS cocok → giveUp → blob tidak pernah muncul). BARU: kuota DIHAPUS dev (migrasi m2: kuota lama pindah ke wallet) — panen tidak butuh kuota lagi, poller cuma cek ho()>=1 lalu Gu(). v1.6: corner 2x → 2.5x (target ~15-16 dtk). Dinding keras: lantai server 12 dtk — lap di bawah itu ke-reject "too_fast" tanpa grain, jadi JANGAN corner 3.5x (sim 14.4 dtk, real bisa <13 dtk bareng nitro). v1.5: mu x3.5 + corner x2 → simulasi ~18.6 dtk/lap, real 17 dtk. v1.4 gagal: speed 3.5x doang lap tetep ~55 dtk karena waktu lap dikunci grip tikungan, bukan top speed. v1.4: bypass iklan upgrade (v1.3) DICABUT — server produksi menolak upAd tanpa iklan asli (counter tetap 0/3), jadi iklan upgrade jalan normal lagi. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. TIDAK mengubah kuota (kuota sudah tidak ada di versi baru), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
+// @version      1.9
+// @description  Percepat mobil Harvest Rally (v1.6 jalan di produksi: lap 17 dtk; game tolak lap di bawah 12 dtk, kalau ada lap ke-reject balik ke corner 2x) + panen telur otomatis saat ada telur di storage. v1.9: GAME REBUILD lagi (BUILD 12-11 15:42) — simbol ganti nama (helper Js→Qs, stat wo→Ro, panen Gu→ef, storage ho→Cr, state A→w; API we tetap); angka stat + guard panen SAMA (ef: Cr()<1 buka modal nf(), selain itu POST harvest; poller Cr()>=1 → ef()). v1.8: GAME REBUILD 11 Des — simbol ganti nama lagi (js→Js, xo→wo, Id→Gu, ao→ho, state C→A, API Pe→we); angka stat + MIN_LAP_MS 12 dtk TIDAK berubah. v1.7 gagal total di build baru (0/4 REPS cocok → giveUp → blob tidak pernah muncul). BARU: kuota DIHAPUS dev (migrasi m2: kuota lama pindah ke wallet) — panen tidak butuh kuota lagi, poller cuma cek ho()>=1 lalu Gu(). v1.6: corner 2x → 2.5x (target ~15-16 dtk). Dinding keras: lantai server 12 dtk — lap di bawah itu ke-reject "too_fast" tanpa grain, jadi JANGAN corner 3.5x (sim 14.4 dtk, real bisa <13 dtk bareng nitro). v1.5: mu x3.5 + corner x2 → simulasi ~18.6 dtk/lap, real 17 dtk. v1.4 gagal: speed 3.5x doang lap tetep ~55 dtk karena waktu lap dikunci grip tikungan, bukan top speed. v1.4: bypass iklan upgrade (v1.3) DICABUT — server produksi menolak upAd tanpa iklan asli (counter tetap 0/3), jadi iklan upgrade jalan normal lagi. Jalan di halaman game ASLI (app.js hasil patch ditempel INLINE di HTML blob, seperti patch OMF v1.5), jadi tetap nyambung ke server + save asli. TIDAK mengubah kuota (kuota sudah tidak ada di versi baru), TIDAK auto-withdraw, TIDAK auto-beli. Iklan kuota/spin/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://loankoko9988-pixel.github.io/harvest-rally/*
 // @run-at       document-start
@@ -52,10 +52,10 @@
   var embedded = false;
   try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
 
-  // ---- Patch kecepatan: wo() menghitung stat mobil pemain ----
-  // maxSpeed:48.5+25*Js(engine) dan accel:8.5+4*Js(engine) — masing-masing
-  // cuma ada 1x di app.js live (build baru, diverifikasi 11 Des 2026:
-  // helper js() jadi Js(), stat xo() jadi wo(), angka SAMA). Mobil AI (p={maxSpeed:48.5...})
+  // ---- Patch kecepatan: Ro() menghitung stat mobil pemain ----
+  // maxSpeed:48.5+25*Qs(engine) dan accel:8.5+4*Qs(engine) — masing-masing
+  // cuma ada 1x di app.js live (BUILD 12-11 15:42, diverifikasi 12 Des 2026:
+  // helper Js() jadi Qs(), stat wo() jadi Ro(), angka SAMA). Mobil AI (p={maxSpeed:48.5...})
   // TIDAK ikut di-patch — biar tetap bisa di-overtake.
   // v1.5: mu + corner JUGA di-patch — merekalah yang ngunci waktu lap
   // (lihat SETTINGS). AI ikut keangkat grip-nya (k(M): mu AI = p.mu*0.8-0.88,
@@ -74,37 +74,37 @@
   // (nonton 3 iklan per level iklan). JANGAN pasang bypass upAd lagi
   // tanpa bukti baru dari server. REPS di bawah TIDAK lagi menyentuh en().
   var REPS = [
-    ['maxSpeed:48.5+25*Js(n.engine,60)',
-     'maxSpeed:(48.5+25*Js(n.engine,60))*' + SPEED_MUL],
-    ['accel:8.5+4*Js(n.engine,60)',
-     'accel:(8.5+4*Js(n.engine,60))*' + SPEED_MUL],
-    ['mu:1.24+.6*Js(n.tires,60)',
-     'mu:(1.24+.6*Js(n.tires,60))*' + GRIP_MUL],
-    ['corner:.9+.09*Js(n.driver,60)',
-     'corner:(.9+.09*Js(n.driver,60))*' + CORNER_MUL]
+    ['maxSpeed:48.5+25*Qs(n.engine,60)',
+     'maxSpeed:(48.5+25*Qs(n.engine,60))*' + SPEED_MUL],
+    ['accel:8.5+4*Qs(n.engine,60)',
+     'accel:(8.5+4*Qs(n.engine,60))*' + SPEED_MUL],
+    ['mu:1.24+.6*Qs(n.tires,60)',
+     'mu:(1.24+.6*Qs(n.tires,60))*' + GRIP_MUL],
+    ['corner:.9+.09*Qs(n.driver,60)',
+     'corner:(.9+.09*Qs(n.driver,60))*' + CORNER_MUL]
   ];
 
   // ---- Hook + auto-harvest: ditempel di AKHIR app.js (module scope) ----
-  // Gu() = fungsi panen ASLI game (async): kalau ho()<1 buka modal Vu(),
-  // kalau lolos panggil we("harvest",{}) ke server. ho() = jumlah telur di
-  // storage saat ini. A = state akun (A.storeCap, A.gems, ...). C sekarang
+  // ef() = fungsi panen ASLI game (async): kalau Cr()<1 buka modal nf(),
+  // kalau lolos panggil we("harvest",{}) ke server. Cr() = jumlah telur di
+  // storage saat ini. w = state akun (w.storeCap, w.gems, ...). C sekarang
   // KONSTANTA (C.MIN_LAP_MS, C.START_QUOTA), BUKAN state akun lagi.
-  // Poller cuma memanggil Gu() saat ho()>=1 — persis syarat tombol panen
-  // di game (tombol gemchest memanggil Gu() langsung, tanpa cek kuota).
+  // Poller cuma memanggil ef() saat Cr()>=1 — persis syarat tombol panen
+  // di game (tombol gemchest memanggil ef() langsung, tanpa cek kuota).
   // KUOTA DIHAPUS di build baru (11 Des 2026): migrasi m2 mindah kuota
   // lama ke wallet sekali, lalu kuota jadi 0 selamanya — jadi JANGAN cek
   // kuota di poller (pelajaran Lay Run v1.9: guard poller harus sama
   // persis dengan guard tombol game, kalau tidak panen tidak pernah jalan).
-  // (v1.8: simbol build baru — dulu Id()/ao()/C/Pe(), sekarang Gu()/ho()/A/we().)
+  // (v1.9: simbol build 12-11 15:42 — dulu Gu()/ho()/A, sekarang ef()/Cr()/w; we() tetap. Semua top-level module scope, hook di akhir file satu scope.)
   function hookCode() {
     return '\n;window.__HR_PATCH__={mul:' + SPEED_MUL +
       ',autoHarvest:' + (AUTO_HARVEST ? 'true' : 'false') +
       ',lastHarvest:0};' +
       '\nfunction __hrTick(){try{' +
       'if(!window.__HR_PATCH__.autoHarvest)return;' +
-      'if(typeof A==="undefined"||!A)return;' +
+      'if(typeof w==="undefined"||!w)return;' +
       'if(Date.now()-window.__HR_PATCH__.lastHarvest<' + HARVEST_COOLDOWN_MS + ')return;' +
-      'if(ho()>=1){window.__HR_PATCH__.lastHarvest=Date.now();Gu();}' +
+      'if(Cr()>=1){window.__HR_PATCH__.lastHarvest=Date.now();ef();}' +
       '}catch(e){}}' +
       '\nsetTimeout(__hrTick,15000);' +
       '\nsetInterval(__hrTick,' + HARVEST_POLL_MS + ');';
@@ -146,7 +146,7 @@
     if (countOccurrences(html, tagOld) !== 1) return null;
     html = html.split(tagOld).join('<script type="module">\n' + patchedJs + '\n</script>');
     // 3) Banner hijau penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH v1.8 SPEED x' + SPEED_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">HARVEST RALLY PATCH v1.9 SPEED x' + SPEED_MUL +
       ' + GRIP x' + GRIP_MUL + ' + CORNER x' + CORNER_MUL + ' TEST + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') +
       ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>\n<canvas id="gl">') !== 1) return null;
