@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Võ Mồm Tay Đôi — Gem x50 + Bank x1e9 + Cargo x99 + Fly/Beam x12 + Auto-Harvest
 // @namespace    yovmiar19-vo-mom-tay-doi-patch
-// @version      1.2
-// @description  Võ Mồm Tay Đôi (idle karaoke/live, mesin sama UFO Trộm Bò): gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99 + kecepatan gerak (flySpeed) x12 + kecepatan tarik/KO (beamPower) x12, jadi kuota Ngọc harian terkuras dalam hitungan menit per harvest. Auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat kho phòng Live PENUH (karakter berhenti/istirahat) atau ada isi + kuota (maks 1x per 3 menit, tanpa iklan). v1.2 (12 Des 2026: flag giveUp berversi v12 + hapus flag lama, toast alasan gagal terlihat, tombol iframe di-inject ulang tiap 2 dtk kalau kehapus render game, @match tanpa trailing slash juga. v1.1 (12 Des 2026: tambah @match github.io — bot ternyata memuat game dari loankoko9988-pixel.github.io/vo-mom-tay-doi/, bundle byte-identik dengan workers.dev, API_URL absolut ke Worker; v1.0 domain dari pola workers.dev). Jalan di halaman game ASLI (HTML satu file hasil patch anchor ditempel sebagai blob, aset dibuat absolut ke Worker, API_URL sudah absolut) jadi tetap nyambung server + save asli. Game build v12-11 14:50. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw/beli, TIDAK bypass iklan (server kredit iklan setelah callback AdsGram/Monetag), TIDAK falsifikasi laporan ke server. Peringatan sama UFO: server membalas harvest dengan credited — kalau credited berulang jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch kurang efektif. Iklan X2 COIN/SIÊU TỐC/TÚI COIN/daily TETAP jalan normal.
+// @version      1.3
+// @description  Võ Mồm Tay Đôi (idle karaoke/live, mesin sama UFO Trộm Bò): gemPerSec x50 + gemBank cap 120 dtk -> 1e9 dtk + cargo 3 -> 99 + kecepatan gerak (flySpeed) x12 + kecepatan tarik/KO (beamPower) x12, jadi kuota Ngọc harian terkuras dalam hitungan menit per harvest. Auto-harvest: panggil harvest() ASLI game tiap 60 dtk saat kho phòng Live PENUH (karakter berhenti/istirahat) atau ada isi + kuota (maks 1x per 3 menit, tanpa iklan). v1.3 (14 Des 2026: dev rebuild bundle v12-13 09:40, anchor gemPerSec berubah — faktor VIP_GEM_SPEED sekarang ((CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + xmSpd()); anchor disesuaikan, multiplier/perilaku TIDAK berubah, flag giveUp berversi v13 + hapus flag v12 lama). v1.2 (12 Des 2026: flag giveUp berversi v12 + hapus flag lama, toast alasan gagal terlihat, tombol iframe di-inject ulang tiap 2 dtk kalau kehapus render game, @match tanpa trailing slash juga. v1.1 (12 Des 2026: tambah @match github.io — bot ternyata memuat game dari loankoko9988-pixel.github.io/vo-mom-tay-doi/, bundle byte-identik dengan workers.dev, API_URL absolut ke Worker; v1.0 domain dari pola workers.dev). Jalan di halaman game ASLI (HTML satu file hasil patch anchor ditempel sebagai blob, aset dibuat absolut ke Worker, API_URL sudah absolut) jadi tetap nyambung server + save asli. Game build v12-13 09:40. TIDAK mengubah kuota (kuota cuma nambah dari iklan asli), TIDAK mengubah jumlah harvest/swap/withdraw, TIDAK auto-withdraw/beli, TIDAK bypass iklan (server kredit iklan setelah callback AdsGram/Monetag), TIDAK falsifikasi laporan ke server. Peringatan sama UFO: server membalas harvest dengan credited — kalau credited berulang jauh lebih kecil dari yang dikirim, server ngecek laju waktu dan patch kurang efektif. Iklan X2 COIN/SIÊU TỐC/TÚI COIN/daily TETAP jalan normal.
 // @author       Alya (untuk Yovmi)
 // @match        https://vo-mom-tay-doi.loankoko9988.workers.dev/*
 // @match        https://loankoko9988-pixel.github.io/vo-mom-tay-doi/*
@@ -26,7 +26,7 @@
   // ================================
 
   if (location.protocol === 'blob:') return;
-  try { sessionStorage.removeItem('vmt_patch_nopatch'); if (sessionStorage.getItem('vmt_patch_nopatch_v12')) return; } catch (e) {}
+  try { sessionStorage.removeItem('vmt_patch_nopatch'); sessionStorage.removeItem('vmt_patch_nopatch_v12'); if (sessionStorage.getItem('vmt_patch_nopatch_v13')) return; } catch (e) {}
 
   var embedded = false;
   try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
@@ -58,8 +58,8 @@
   function patchHtml(html) {
     var reps = [
       // gemPerSec x50 (seluruh return dibungkus, pola UFO v1.3+)
-      ['const gemPerSec = (noSuper) => (CONFIG.FREE_GEM_DAY * gemUpMul() * (CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + vipBonusDay()) * gemMulV() / 86400 + (!noSuper && superOn() && !S.superNoGem ? adQ() / CONFIG.SUPER_SECONDS : 0);',
-       'const gemPerSec = (noSuper) => ((CONFIG.FREE_GEM_DAY * gemUpMul() * (CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + vipBonusDay()) * gemMulV() / 86400 + (!noSuper && superOn() && !S.superNoGem ? adQ() / CONFIG.SUPER_SECONDS : 0)) * ' + GEM_MUL + ';'],
+      ['const gemPerSec = (noSuper) => (CONFIG.FREE_GEM_DAY * gemUpMul() * ((CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + xmSpd()) + vipBonusDay()) * gemMulV() / 86400 + (!noSuper && superOn() && !S.superNoGem ? adQ() / CONFIG.SUPER_SECONDS : 0);',
+       'const gemPerSec = (noSuper) => ((CONFIG.FREE_GEM_DAY * gemUpMul() * ((CONFIG.VIP_GEM_SPEED[vipLv()] || 1) + xmSpd()) + vipBonusDay()) * gemMulV() / 86400 + (!noSuper && superOn() && !S.superNoGem ? adQ() / CONFIG.SUPER_SECONDS : 0)) * ' + GEM_MUL + ';'],
       // gemBank cap 120 dtk -> 1e9 dtk
       ['gemBank = Math.min(gemBank + Math.max(0, now - gemBankT) / 1e3 * ps, ps * 120);',
        'gemBank = Math.min(gemBank + Math.max(0, now - gemBankT) / 1e3 * ps, ps * 1e9);'],
@@ -84,7 +84,7 @@
     if (countOccurrences(html, 'async function harvest(auto) {') !== 1) return null;
     if (countOccurrences(html, 'const storeFull = () => storeLeft() <= 0;') !== 1) return null;
     // Banner penanda patch aktif.
-    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">VÕ MỒM TAY ĐÔI PATCH v1.2 GEM x' + GEM_MUL +
+    var banner = '<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a0;color:#fff;text-align:center;font:bold 14px sans-serif;padding:4px">VÕ MỒM TAY ĐÔI PATCH v1.3 GEM x' + GEM_MUL +
       ' + BANK x' + BANK_TXT + ' + CARGO x' + CARGO + ' + FLY x' + FLY_MUL + ' + BEAM x' + BEAM_MUL +
       ' + AUTO-HARVEST ' + (AUTO_HARVEST ? 'ON' : 'OFF') + ' aktif (Tampermonkey) — game + save ASLI</div>';
     if (countOccurrences(html, '<body>') !== 1) return null;
@@ -93,8 +93,8 @@
   }
 
   function giveUp(reason) {
-    try { console.warn('[VMT PATCH v1.2] giveUp:', reason || 'unknown'); } catch (e) {}
-    try { sessionStorage.setItem('vmt_patch_nopatch_v12', '1'); } catch (e) {}
+    try { console.warn('[VMT PATCH v1.3] giveUp:', reason || 'unknown'); } catch (e) {}
+    try { sessionStorage.setItem('vmt_patch_nopatch_v13', '1'); } catch (e) {}
     location.reload();
   }
 
