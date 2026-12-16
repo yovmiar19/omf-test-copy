@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Gold Clicker - Auto Open Crates + Auto Merge Workers
 // @namespace    xoos.earngcm.automerge
-// @version      2.7.0
-// @description  Auto-opens all wooden crates first, then auto-merges workers in Gold Clicker (play.earngcm.fun) using the game's own merge highlight: press-hold a worker, find the green partner tile by scanning the whole grid, drag onto the green tile's exact center. Slot detection searches vertically and self-calibrates row positions, so crates are found even when window size shifts the grid. If a non-MERGE popup covers the grid it auto-closes it (Escape, then the red X in the popup's top-right corner) so Gold Bars can never be spent; it never clicks the popup body or any BUY/claim button, and pauses if no X is found.
+// @version      2.8.0
+// @description  Auto-opens all wooden crates first, then auto-merges workers in Gold Clicker (play.earngcm.fun) using the game's own merge highlight. FAIL-CLOSED v2.8.0: any sign of a non-MERGE popup (even a narrow one like PICK A TYPE) stops the script completely and sends Escape only; it never clicks X/BUY/claim automatically and only runs again after a manual Start. Grid is re-scanned before every tap and drag.
 // @match        https://play.earngcm.fun/*
 // @run-at       document-start
 // @grant        none
@@ -70,10 +70,6 @@
   var crateBlacklist = {};
   var cursor = 0; // round-robin start slot, so lower rows are not starved
 
-  // Popup auto-close state (v2.7.0): never let a non-MERGE window sit over
-  // the grid where a stray tap could spend Gold Bars.
-  var lastPopupCloseAt = 0;
-  var popupCloseAttempts = 0;
 
   var strip = document.createElement('canvas');
   strip.width = SAMPLE;
@@ -84,14 +80,6 @@
   gridSample.width = GRID_W;
   gridSample.height = GRID_H;
   var gridCtx = gridSample.getContext('2d', { willReadFrequently: true });
-
-  // Full-canvas sample for finding the popup's red X close button.
-  var POP_W = 212;
-  var POP_H = 413;
-  var popSample = document.createElement('canvas');
-  popSample.width = POP_W;
-  popSample.height = POP_H;
-  var popCtx = popSample.getContext('2d', { willReadFrequently: true });
 
   function nowMs() { return Date.now(); }
 
@@ -377,19 +365,50 @@
     gameCanvas.dispatchEvent(new MouseEvent('click', eventOpts(p.x, p.y, 0, 0)));
   }
 
-  // --- Popup auto-close (v2.7.0) ------------------------------------------
-  // A window other than MERGE over the grid is dangerous: a stray tap on
-  // its body can hit BUY and spend Gold Bars. Close it immediately, but
-  // ONLY via Escape or the red X at the popup's top-right corner. Never
-  // tap the popup body, a BUY button, or a paid claim. If no red X is
-  // found, stay paused and click nothing.
+  // --- Fail-closed popup guard (v2.8.0) ----------------------------------
+  // 16 Dec lesson: the narrow PICK A TYPE / LEVEL 13 MINER popup covered
+  // far fewer than 12 slots, so the old unknown>=12 test never fired and
+  // taps landed on its ACID mastery BUY button (Gold Bars 6 -> 1).
+  // Now ANY popup sign stops the script completely: Escape only, no
+  // automatic X/BUY/claim click ever, manual Start required to run again.
 
-  function countUnknownSlots() {
-    var unknown = 0;
+  function scanClasses() {
+    var classes = [];
+    var counts = { crate: 0, worker: 0, empty: 0, unknown: 0 };
     for (var i = 0; i < 20; i++) {
-      if (analyzeSlot(i).type === 'unknown') unknown++;
+      var c = analyzeSlot(i);
+      classes.push(c);
+      counts[c.type]++;
     }
-    return unknown;
+    return { classes: classes, counts: counts };
+  }
+
+  // Sensitive popup sign: >=3 unknown slots anywhere, or >=2 unknown in
+  // one column (a narrow popup covers a vertical strip), or >=2 unknown
+  // adjacent horizontally in one row. A clean grid classifies as
+  // crate/worker/empty, so this stays quiet while crates open normally.
+  function popupSign(classes) {
+    var unknown = 0;
+    var colUnknown = [0, 0, 0, 0];
+    for (var i = 0; i < 20; i++) {
+      if (classes[i].type === 'unknown') {
+        unknown++;
+        colUnknown[i % 4]++;
+      }
+    }
+    if (unknown >= 3) return 'unknown=' + unknown;
+    for (var c = 0; c < 4; c++) {
+      if (colUnknown[c] >= 2) return 'unknown sekolom=' + colUnknown[c];
+    }
+    for (var r = 0; r < 5; r++) {
+      for (var k = 0; k < 3; k++) {
+        if (classes[r * 4 + k].type === 'unknown' &&
+            classes[r * 4 + k + 1].type === 'unknown') {
+          return 'unknown bersebelahan baris ' + (r + 1);
+        }
+      }
+    }
+    return null;
   }
 
   function sendEscape() {
@@ -405,112 +424,29 @@
     }
   }
 
-  // Find the red X close button: scan the upper-right region of the canvas
-  // for a compact cluster of saturated red pixels and return its centroid
-  // in canvas fractions, or null. The search region deliberately excludes
-  // the popup body center and the bottom button row, so a BUY/claim button
-  // can never be mistaken for the X.
-  function findRedX() {
-    var data;
-    try {
-      popCtx.drawImage(gameCanvas, 0, 0, POP_W, POP_H);
-      data = popCtx.getImageData(0, 0, POP_W, POP_H).data;
-    } catch (e) {
-      return null;
-    }
-    // Region: right half, top 55% of the canvas (popup title bar area).
-    var x0 = Math.floor(POP_W * 0.52);
-    var x1 = POP_W - 2;
-    var y0 = Math.floor(POP_H * 0.03);
-    var y1 = Math.floor(POP_H * 0.55);
-    var buckets = {};
-    for (var y = y0; y < y1; y++) {
-      for (var x = x0; x < x1; x++) {
-        var i = (y * POP_W + x) * 4;
-        var r = data[i], g = data[i + 1], b = data[i + 2];
-        // Saturated red of the X button (not brown crate, not orange UI).
-        if (r > 165 && g < 105 && b < 105 && r - g > 80 && r - b > 80) {
-          var key = Math.floor(x / 8) + ':' + Math.floor(y / 8);
-          var bk = buckets[key] || (buckets[key] = { count: 0, sumX: 0, sumY: 0 });
-          bk.count++;
-          bk.sumX += x;
-          bk.sumY += y;
-        }
-      }
-    }
-    var best = null;
-    Object.keys(buckets).forEach(function (key) {
-      var bk = buckets[key];
-      // Merge neighbouring buckets so an X split across bucket borders
-      // still counts as one cluster.
-      var parts = key.split(':');
-      var bx = parseInt(parts[0], 10);
-      var by = parseInt(parts[1], 10);
-      var total = 0, sumX = 0, sumY = 0;
-      for (var dy = -1; dy <= 1; dy++) {
-        for (var dx = -1; dx <= 1; dx++) {
-          var nb = buckets[(bx + dx) + ':' + (by + dy)];
-          if (nb) { total += nb.count; sumX += nb.sumX; sumY += nb.sumY; }
-        }
-      }
-      if (!best || total > best.count) {
-        best = { count: total, sumX: sumX, sumY: sumY };
-      }
-    });
-    // Require a real cluster, not a few stray red pixels.
-    if (!best || best.count < 14) return null;
-    return {
-      relX: (best.sumX / best.count) / POP_W,
-      relY: (best.sumY / best.count) / POP_H,
-      count: best.count
-    };
+  // Hard stop: Escape only, never any click. Only a manual Start (panel
+  // button / F9) can run the script again.
+  function failClosed(sign) {
+    sendEscape();
+    running = false;
+    generation++;
+    if (toggleBtn) toggleBtn.textContent = 'Start (F9)';
+    setStatus('STOP total: tanda popup (' + sign + '). Escape dikirim, ' +
+      'tidak ada klik otomatis. Tutup popup manual, lalu Start manual ' +
+      'sambil diawasi. Aksi: ' + actionCount);
   }
 
-  // Try to close the popup covering the grid. Returns true if the grid is
-  // visible again afterwards. Cooldown + attempt cap prevent tap spam; on
-  // failure the caller stays paused and clicks nothing else.
-  async function tryClosePopup(gen) {
-    var now = nowMs();
-    if (now - lastPopupCloseAt < 2000) {
-      await sleep(600);
-      return false;
-    }
-    lastPopupCloseAt = now;
-    popupCloseAttempts++;
-
-    // 1) Escape first: closes most windows without any tap at all.
-    setStatus('Popup non-MERGE menutupi grid — tutup via Escape…');
-    sendEscape();
-    await sleep(500);
+  // Re-scan the whole grid right before a tap/drag. A transient unknown
+  // (merge/crate animation) gets one confirmation rescan after 300ms;
+  // a persistent sign fails closed. Returns true only when grid is clean.
+  async function guardBeforeAction(gen) {
+    var sign = popupSign(scanClasses().classes);
+    if (!sign) return true;
+    await sleep(300);
     if (!running || gen !== generation) return false;
-    if (countUnknownSlots() < 12) {
-      popupCloseAttempts = 0;
-      setStatus('Popup tertutup (Escape). Lanjut MERGE.');
-      return true;
-    }
-
-    // 2) Tap only the red X in the popup's top-right corner.
-    var xBtn = findRedX();
-    if (!xBtn) {
-      setStatus('Popup menutupi grid, tombol X merah tidak ketemu — pause, tidak klik buta. Tutup manual (X/GOT IT).');
-      return false;
-    }
-    setStatus('Popup non-MERGE — klik X merah di pojok kanan atas…');
-    tapAt(relToClient(xBtn.relX, xBtn.relY));
-    await sleep(600);
-    if (!running || gen !== generation) return false;
-    if (countUnknownSlots() < 12) {
-      popupCloseAttempts = 0;
-      setStatus('Popup tertutup (X). Lanjut MERGE.');
-      return true;
-    }
-    if (popupCloseAttempts >= 5) {
-      // Give up tapping for a while; stay paused rather than risk a
-      // mis-tap near a BUY button.
-      lastPopupCloseAt = nowMs() + 30000;
-      popupCloseAttempts = 0;
-      setStatus('Popup belum tertutup setelah 5x coba — pause 30 dtk, tutup manual kalau perlu.');
-    }
+    sign = popupSign(scanClasses().classes);
+    if (!sign) return true;
+    failClosed(sign);
     return false;
   }
 
@@ -592,6 +528,9 @@
       ' kolom ' + (partner % 4 + 1) + ', drag ke situ…');
     await dragHeld(pressPoint, dropPoint, gen);
     await sleep(600);
+    // A level-up popup (PICK A TYPE) can appear right after a merge:
+    // fail closed before any further tap can land on its BUY button.
+    if (!(await guardBeforeAction(gen))) return { result: 'popup', partner: partner };
     var after = analyzeSlot(source);
     return { result: after.type !== 'worker' ? 'merged' : 'failed', partner: partner };
   }
@@ -629,30 +568,26 @@
         }
       }
 
-      var classes = [];
-      var counts = { crate: 0, worker: 0, empty: 0, unknown: 0 };
+      var scanned = scanClasses();
+      var classes = scanned.classes;
+      var counts = scanned.counts;
       for (var i = 0; i < 20; i++) {
-        var c = analyzeSlot(i);
-        classes.push(c);
-        counts[c.type]++;
-        stableCount[i] = prevType[i] === c.type ? stableCount[i] + 1 : 0;
-        prevType[i] = c.type;
+        stableCount[i] = prevType[i] === classes[i].type ? stableCount[i] + 1 : 0;
+        prevType[i] = classes[i].type;
       }
       calibrateRows(classes);
       var summary = 'Peti ' + counts.crate + ' · Worker ' + counts.worker +
         ' · Kosong ' + counts.empty;
 
-      // Popup covering the grid = a non-MERGE window. Close it at once
-      // (Escape, then red X top-right) so no tap can ever land on a BUY
-      // button and spend Gold Bars. If it cannot be closed safely, pause
-      // and click nothing.
-      if (counts.unknown >= 12) {
-        await tryClosePopup(gen);
+      // Any popup sign = hard stop (Escape only, manual Start to resume).
+      var sign = popupSign(classes);
+      if (sign) {
+        await sleep(300);
         if (!running || gen !== generation) return;
-        await sleep(400);
+        sign = popupSign(scanClasses().classes);
+        if (sign) { failClosed(sign); return; }
         continue;
       }
-      popupCloseAttempts = 0;
 
       var acted = false;
 
@@ -673,6 +608,7 @@
           if (classes[k].type === 'crate' &&
               !(crateBlacklist[k] && nowMs() < crateBlacklist[k])) {
             if (!openedAny) setStatus(summary + ' — buka semua peti dulu…');
+            if (!(await guardBeforeAction(gen))) return;
             tapAt(relToClient(classes[k].pressRelX, classes[k].pressRelY));
             actionCount++;
             crateAttempts[k] = (crateAttempts[k] || 0) + 1;
@@ -717,6 +653,7 @@
           if (triedWorkers[key] && now - triedWorkers[key] < 20000) continue;
 
           setStatus(summary + ' — tahan worker, cari tile hijau…');
+          if (!(await guardBeforeAction(gen))) return;
           var outcome = await holdTestMerge(s, classes, summary, gen);
           if (!running || gen !== generation) return;
           if (outcome.result === 'merged') {
@@ -764,8 +701,6 @@
       crateAttempts = {};
       crateBlacklist = {};
       cursor = 0;
-      popupCloseAttempts = 0;
-      lastPopupCloseAt = 0;
       ROWS = DEFAULT_ROWS.slice();
       setStatus('Jalan…');
       loop(generation);
