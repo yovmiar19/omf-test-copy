@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Gold Clicker - Auto Open Crates + Auto Merge Workers
 // @namespace    xoos.earngcm.automerge
-// @version      2.8.0
-// @description  Auto-opens all wooden crates first, then auto-merges workers in Gold Clicker (play.earngcm.fun) using the game's own merge highlight. FAIL-CLOSED v2.8.0: any sign of a non-MERGE popup (even a narrow one like PICK A TYPE) stops the script completely and sends Escape only; it never clicks X/BUY/claim automatically and only runs again after a manual Start. Grid is re-scanned before every tap and drag.
+// @version      2.9.0
+// @description  Auto-opens all wooden crates first, then auto-merges workers in Gold Clicker (play.earngcm.fun) using the game's own merge highlight. v2.9.0: any sign of a non-MERGE popup sends Escape to close it, waits and re-scans with no taps/drags, then keeps running automatically once the grid is clean; it never clicks X/BUY/claim automatically. Grid is re-scanned before every tap and drag.
 // @match        https://play.earngcm.fun/*
 // @run-at       document-start
 // @grant        none
@@ -365,12 +365,13 @@
     gameCanvas.dispatchEvent(new MouseEvent('click', eventOpts(p.x, p.y, 0, 0)));
   }
 
-  // --- Fail-closed popup guard (v2.8.0) ----------------------------------
+  // --- Escape-and-continue popup guard (v2.9.0) --------------------------
   // 16 Dec lesson: the narrow PICK A TYPE / LEVEL 13 MINER popup covered
   // far fewer than 12 slots, so the old unknown>=12 test never fired and
   // taps landed on its ACID mastery BUY button (Gold Bars 6 -> 1).
-  // Now ANY popup sign stops the script completely: Escape only, no
-  // automatic X/BUY/claim click ever, manual Start required to run again.
+  // Now ANY popup sign: Escape only, no tap/drag while it shows, wait
+  // and re-scan, then keep running automatically once the grid is clean.
+  // No automatic X/BUY/claim click ever.
 
   function scanClasses() {
     var classes = [];
@@ -424,21 +425,31 @@
     }
   }
 
-  // Hard stop: Escape only, never any click. Only a manual Start (panel
-  // button / F9) can run the script again.
-  function failClosed(sign) {
-    sendEscape();
-    running = false;
-    generation++;
-    if (toggleBtn) toggleBtn.textContent = 'Start (F9)';
-    setStatus('STOP total: tanda popup (' + sign + '). Escape dikirim, ' +
-      'tidak ada klik otomatis. Tutup popup manual, lalu Start manual ' +
-      'sambil diawasi. Aksi: ' + actionCount);
+  // Popup showing: Escape, wait, re-scan, repeat. No tap/drag at all
+  // while the sign persists, and never click X/BUY/centre. Returns true
+  // once the grid is clean so the script keeps running on its own;
+  // false only if the user stopped it (panel / F9) meanwhile.
+  async function escapeUntilClean(sign, gen) {
+    var tries = 0;
+    while (running && gen === generation) {
+      tries++;
+      sendEscape();
+      setStatus('Popup terdeteksi (' + sign + ') — Escape ke-' + tries +
+        ', menunggu grid bersih, script tetap jalan…');
+      await sleep(700);
+      if (!running || gen !== generation) return false;
+      sign = popupSign(scanClasses().classes);
+      if (!sign) {
+        setStatus('Popup tertutup, lanjut buka peti/merge…');
+        return true;
+      }
+    }
+    return false;
   }
 
   // Re-scan the whole grid right before a tap/drag. A transient unknown
   // (merge/crate animation) gets one confirmation rescan after 300ms;
-  // a persistent sign fails closed. Returns true only when grid is clean.
+  // a persistent sign goes through Escape-until-clean, then continues.
   async function guardBeforeAction(gen) {
     var sign = popupSign(scanClasses().classes);
     if (!sign) return true;
@@ -446,8 +457,7 @@
     if (!running || gen !== generation) return false;
     sign = popupSign(scanClasses().classes);
     if (!sign) return true;
-    failClosed(sign);
-    return false;
+    return escapeUntilClean(sign, gen);
   }
 
   async function dragHeld(a, b, gen) {
@@ -529,7 +539,7 @@
     await dragHeld(pressPoint, dropPoint, gen);
     await sleep(600);
     // A level-up popup (PICK A TYPE) can appear right after a merge:
-    // fail closed before any further tap can land on its BUY button.
+    // Escape it away before any further tap can land on its BUY button.
     if (!(await guardBeforeAction(gen))) return { result: 'popup', partner: partner };
     var after = analyzeSlot(source);
     return { result: after.type !== 'worker' ? 'merged' : 'failed', partner: partner };
@@ -579,13 +589,13 @@
       var summary = 'Peti ' + counts.crate + ' · Worker ' + counts.worker +
         ' · Kosong ' + counts.empty;
 
-      // Any popup sign = hard stop (Escape only, manual Start to resume).
+      // Any popup sign: Escape until clean, then keep running.
       var sign = popupSign(classes);
       if (sign) {
         await sleep(300);
         if (!running || gen !== generation) return;
         sign = popupSign(scanClasses().classes);
-        if (sign) { failClosed(sign); return; }
+        if (sign && !(await escapeUntilClean(sign, gen))) return;
         continue;
       }
 
